@@ -429,7 +429,7 @@ function worldMap(mode='learn'){return new Promise(async res=>{
  box.style.transition='none';box.style.transform='translate(-50%,-50%) scale(4)';void box.offsetWidth;await sleep(300);
  box.style.transition='';box.style.transform='translate(-50%,-50%) scale(1)';SND.blip(300,.6,.05,'sine');await sleep(2300);
  $('#pins').innerHTML=REG.map(([id,t,s,x,y],i)=>{const open=id&&state.unlocked.includes(id);const now=id===state.area;return `<div class="pin ${now?'now':''} ${open&&mode==='travel'?'go':''}" data-a="${open?id:''}" style="left:${x}%;top:${y}%;animation-delay:${i*.2}s">${t}<small>${now?'いまここ':open?s:(s||'まだ行けない')}</small></div>`}).join('');
- let pick=null;$('#pins').querySelectorAll('.pin').forEach(pn=>pn.onclick=e=>{e.stopPropagation();if(mode!=='travel')return;const a=pn.dataset.a;if(!a){toast('まだ行けない場所です');return}SND.blip(1000,.06,.06);pick&&pick(a)});
+ let chosen=null,pick=a=>{chosen=a};$('#pins').querySelectorAll('.pin').forEach(pn=>pn.onclick=e=>{e.stopPropagation();if(mode!=='travel')return;const a=pn.dataset.a;if(!a){toast('まだ行けない場所です');return}SND.blip(1000,.06,.06);pick&&pick(a)});
  await sleep(REG.length*200+300);
  const c=$('#wcard');
  if(mode==='learn'){
@@ -441,7 +441,7 @@ function worldMap(mode='learn'){return new Promise(async res=>{
  c.innerHTML=`<b>どこへ行く？</b><div class="small">行ける場所をタップ（いまいる場所でもOK）</div><button class="btn">とじる</button>`;c.classList.add('show');
  const done=v=>{c.classList.remove('show');w.classList.remove('show');res(v)};
  c.querySelector('.btn').onclick=e=>{e.stopPropagation();done(null)};
- pick=done;
+ pick=done;if(chosen){done(chosen);return}
 })}
 function modelScene(){return new Promise(res=>{
  const bx=(t,s,c)=>`<div class="bx" style="border-color:${c}"><b>${t}</b>${s}</div>`,ar='<div class="ar">→</div>';
