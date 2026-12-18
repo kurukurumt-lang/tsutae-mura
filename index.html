@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>つたえ村 第1〜3章（ざっくり版）</title>
+<meta name="claude:search" content="スマホを横向きにして遊ぶ、情報科学を学ぶ箱庭アドベンチャーの第1〜3章。声と太鼓の村、のろしの山、飛脚の宿場町を歩き、人に話しかけてミニゲームを解き、距離減衰・符号・冗長性・ビット・中継・光の速さ・宛先・リレーで運ぶしくみを法則図鑑に集める。ソフトローポリの箱庭マップと会話ウインドウ、効果音つき。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="つたえ村">
+<meta name="theme-color" content="#2f2a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f6efe0;--ink:#2f2a24;--leaf:#7d8a3c;--sky:#3f6f8a;--orange:#c65a32;--line:#d9ccb2;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{font-size:clamp(12px,calc(min(3.5vh,1.75vw) + 1px),19px)}
+html,body{margin:0;height:100%;background:#1f3a26;overflow:hidden;font-family:"Noto Sans JP",sans-serif;color:var(--ink)}
+#app{position:fixed;inset:0;margin:auto;width:100vw;height:100dvh;max-width:calc(100dvh*2.2);overflow:hidden;background:#3d7a3a}
+/* フィールド */
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:pointer}
+#world{position:absolute;left:0;top:0;width:1536px;height:1024px;transform-origin:0 0;will-change:transform}
+#mapimg{display:block;width:1536px;height:1024px;user-select:none;-webkit-user-drag:none}
+.ent{position:absolute;transform:translate(-50%,-100%);pointer-events:auto}
+.ent>img{display:block;height:100%;width:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+.ent.flip>img{transform:scaleX(-1)}
+.ent.spot{border-radius:50%}
+.mk{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:6px;min-width:34px;height:34px;padding:0 8px;border-radius:17px;background:#fff;border:3px solid var(--orange);color:var(--orange);font:900 20px/28px "Noto Sans JP",sans-serif;text-align:center;animation:mk 1s ease-in-out infinite;white-space:nowrap}
+.mk.go{background:var(--orange);color:#fff}
+@keyframes mk{50%{transform:translate(-50%,-8px)}}
+.ripple{position:absolute;width:40px;height:20px;margin:-10px 0 0 -20px;border:3px solid #fff;border-radius:50%;animation:rp .5s ease-out forwards;pointer-events:none}
+@keyframes rp{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+/* HUD */
+#hud{position:absolute;top:calc(.6em + env(safe-area-inset-top));left:calc(.6em + env(safe-area-inset-left));right:calc(.6em + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:.4em;z-index:5;pointer-events:none}
+#hud>*{pointer-events:auto}
+.pill{background:rgba(255,248,231,.95);border:.15em solid var(--line);border-radius:999px;padding:.35em .9em;font:700 .85em "Noto Sans JP",sans-serif;color:var(--ink);box-shadow:0 .15em 0 rgba(0,0,0,.12)}
+button.pill{cursor:pointer;min-height:2.3em}
+#obj{display:flex;align-items:center;gap:.5em}
+.pill.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.pin.go{cursor:pointer;border-color:var(--leaf);color:var(--leaf)}
+#obj b{background:var(--orange);color:#fff;border-radius:999px;padding:.05em .6em;font-size:.85em;flex:none}
+#actbtn{position:absolute;right:calc(3% + env(safe-area-inset-right));bottom:calc(5% + env(safe-area-inset-bottom));z-index:6;width:5.4em;height:5.4em;border-radius:50%;border:.25em solid #fff;background:var(--orange);color:#fff;font:900 1.05em "Noto Sans JP",sans-serif;box-shadow:0 .3em 0 rgba(0,0,0,.25);display:none;cursor:pointer}
+#actbtn.show{display:block;animation:pop .25s}
+#hint{position:absolute;left:50%;bottom:calc(4% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;padding:.35em 1em;font-size:.85em;pointer-events:none;transition:opacity .6s}
+/* 会話 */
+#talk{position:absolute;left:calc(2% + env(safe-area-inset-left));right:calc(2% + env(safe-area-inset-right));bottom:calc(3% + env(safe-area-inset-bottom));height:31%;background:var(--cream);border:.2em solid var(--line);border-radius:1.6em;padding:1.2em 1.4em .6em 7.2em;box-shadow:0 .25em 0 rgba(0,0,0,.15);z-index:7;cursor:pointer;display:none}
+#talk,#talk.noface{padding-left:1.4em}
+#face{display:none!important}
+.bust{position:absolute;bottom:calc(3% + 23% + env(safe-area-inset-bottom));height:60%;width:auto;z-index:6;pointer-events:none;opacity:0;transform:translateY(6%);transition:opacity .25s,transform .25s,filter .2s;filter:drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
+.bust.show{opacity:1;transform:translateY(0)}
+.bust.dim{filter:brightness(.55) saturate(.7) drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
+.bust.show.talking{transform:translateY(-3%)}
+#bustL{left:calc(1% + env(safe-area-inset-left))}#bustR{right:calc(1% + env(safe-area-inset-right))}
+.app-panel .bust{opacity:0!important}
+.app-panel #hud,.app-panel #hint{opacity:0;pointer-events:none}
+#hud{transition:opacity .3s}
+#curtain{position:absolute;inset:0;background:#2f2a24;opacity:0;pointer-events:none;z-index:12}
+#curtain.go{animation:curtain .55s ease}
+@keyframes curtain{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
+.app-panel #panel{top:calc(3% + env(safe-area-inset-top))}
+#face{position:absolute;left:1em;top:50%;transform:translateY(-50%);width:5.2em;height:5.2em;border-radius:50%;object-fit:cover;object-position:50% 8%;background:#fff;border:.2em solid var(--line)}
+#talk.noface #face{display:none}
+#name{position:absolute;white-space:nowrap;top:-1em;left:1.2em;background:var(--orange);color:#fff;font-weight:900;font-size:.9em;padding:.2em .9em;border-radius:999px;transform:rotate(-3deg)}
+#talk.noface #name{left:1.2em}
+#name.tsuya{background:#2b2a2e}#name.sys{background:var(--leaf)}#name.sci{background:#6a5acd}#name.son{background:#a0703a}#name.npc{background:#7a8f3a}
+#text{font-size:1.05em;line-height:1.7;white-space:pre-wrap;overflow:hidden}
+#next{position:absolute;right:1em;bottom:.4em;font-size:1.1em;color:var(--orange);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#choices{position:absolute;right:calc(2% + env(safe-area-inset-right));bottom:36%;width:46%;display:flex;flex-direction:column;gap:.45em;z-index:8}
+.btn{display:block;width:100%;min-height:2.6em;border:.18em solid var(--line);background:#fff;border-radius:1em;padding:.45em .8em;font:700 .95em/1.35 "Noto Sans JP",sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 .18em 0 rgba(0,0,0,.12);text-align:left}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.main{background:var(--orange);color:#fff;border-color:#9e4423;text-align:center}
+.btn.ok{background:#e7f6dc;border-color:var(--leaf)}.btn.ng{background:#fde4e0;border-color:#e08a7a}
+.btn:focus-visible{outline:.2em solid var(--sky);outline-offset:2px}
+.row{display:flex;gap:.45em}.row .btn{text-align:center}
+/* パネル（スクロールなし） */
+#panel{position:absolute;top:calc(3.4em + env(safe-area-inset-top));bottom:calc(3% + env(safe-area-inset-bottom));left:calc(2% + env(safe-area-inset-left));right:calc(2% + env(safe-area-inset-right));background:var(--cream);border:.2em solid var(--line);border-radius:1.4em;padding:.8em 1em;display:none;flex-direction:column;gap:.5em;z-index:9;box-shadow:0 .4em 0 rgba(0,0,0,.15);overflow:hidden}
+#panel.show{display:flex;animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.94);opacity:0}}@keyframes fadein{to{opacity:1}}
+.ph{display:flex;align-items:baseline;gap:.8em;flex-wrap:wrap}
+.ph h3{margin:0;font-size:1.1em;font-weight:900}
+.cols{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1em;min-height:0}
+.cols>div{display:flex;flex-direction:column;gap:.45em;min-height:0}
+.app-panel #talk,.app-panel #choices,.app-panel #actbtn{display:none!important}
+canvas{display:block;width:100%;height:auto;max-height:100%;border-radius:.8em;background:#eaf6ff;object-fit:contain}
+.small{font-size:.8em;line-height:1.55;color:#7a6a55}
+.meter{height:.8em;border-radius:.5em;background:#eee;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--sky);border-radius:.5em;transition:width .5s}
+.meter b{position:absolute;top:-.2em;bottom:-.2em;width:.2em;background:#c0392b}
+.tag{display:inline-block;font-size:.7em;font-weight:900;padding:.1em .5em;border-radius:999px;color:#fff;margin-right:.3em}
+.t-law{background:var(--sky)}.t-wise{background:var(--orange)}.t-model{background:#6a5acd}
+.card{border:.15em solid var(--line);background:#fff;border-radius:.9em;padding:.6em .8em}
+.card h4{margin:.2em 0;font-size:1em}
+.code{display:flex;gap:.25em;align-items:center;justify-content:center;min-height:1.2em}
+.dot{width:.9em;height:.9em;border-radius:50%;background:#8b5a2b;display:inline-block}
+.gap{width:.6em;display:inline-block}
+.grid4{display:grid;grid-template-columns:7.2em repeat(4,minmax(0,1fr));gap:.35em;align-items:center}
+.grid4 .btn{padding:.3em .2em;min-height:2.6em}
+.drum{width:min(8em,45%);aspect-ratio:1;border-radius:50%;margin:0 auto;background:radial-gradient(circle at 50% 45%,#f3e2c0 0 55%,#c89b62 56% 62%,#7b4a23 63%);border:.25em solid #5a3519;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2em;color:#7b4a23;cursor:pointer;user-select:none}
+.drum:active,.drum.hit{transform:scale(.94)}
+.res{font-weight:700;font-size:.9em;line-height:1.5;min-height:1.4em}
+.chips{display:flex;gap:.3em;flex-wrap:wrap}
+.chip{background:#fff;border:.15em solid var(--line);border-radius:.7em;padding:.2em .5em;font-size:.8em;font-weight:700}
+.chip.x{border-color:#e08a7a;background:#fde4e0}
+table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1em solid var(--line);padding:.35em .2em;text-align:left;vertical-align:top}th{white-space:nowrap;padding-right:.8em}
+.flow{display:flex;gap:.2em;align-items:stretch}
+.flow .bx{flex:1;text-align:center;background:#fff;border:.15em solid;border-radius:.7em;padding:.3em .1em;font-size:.78em}
+.flow .bx b{display:block;font-size:1.1em}.flow .ar{align-self:center;color:#aaa}
+.zl{display:flex;flex-direction:column;gap:.35em}
+.zl .btn{padding:.3em .6em;min-height:2.2em;font-size:.85em}
+.zl .btn.sel{border-color:var(--orange)}
+/* 世界地図（ズームアウト） */
+#wmap{position:absolute;inset:0;z-index:8;background:#3e6b66;display:none;overflow:hidden}
+#wmap.show{display:block}
+#wbox{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:3/2;transform-origin:18% 78%;transition:transform 2.2s cubic-bezier(.3,.1,.2,1)}
+#wbox img{width:100%;height:100%;display:block}
+.pin{position:absolute;transform:translate(-50%,-100%);background:#fff;border:.18em solid #aaa;border-radius:.8em;padding:.15em .6em;font-size:.8em;font-weight:900;white-space:nowrap;opacity:0;animation:fadein .5s forwards;box-shadow:0 .15em 0 rgba(0,0,0,.2)}
+.pin small{display:block;font-weight:400;font-size:.8em;color:#7a6a55}
+.pin.now{border-color:var(--orange);color:var(--orange)}
+#wcard{position:absolute;right:calc(2% + env(safe-area-inset-right));bottom:calc(3% + env(safe-area-inset-bottom));width:40%;background:var(--cream);border:.2em solid var(--line);border-radius:1.2em;padding:.7em .9em;display:none;flex-direction:column;gap:.4em;box-shadow:0 .3em 0 rgba(0,0,0,.15)}
+#wcard.show{display:flex;animation:pop .3s}
+#toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#fff;border:.2em solid var(--leaf);border-radius:1em;padding:.6em 1em;font-weight:900;z-index:10;display:none;text-align:center;box-shadow:0 .25em 0 rgba(0,0,0,.15);font-size:.95em}
+#toast.show{display:block;animation:pop .3s}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:11}
+.flash.go{animation:fl .8s}@keyframes fl{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#dim{position:absolute;inset:0;background:rgba(30,20,60,.45);opacity:0;transition:opacity .6s;pointer-events:none;z-index:4}
+#dim.on{opacity:1}
+#title{position:absolute;inset:0;z-index:20;background:url(img/map1.jpg) center/cover;display:flex;align-items:center;justify-content:center;gap:1.5em;padding:1em}
+#title .box{background:rgba(255,248,231,.95);border:.25em solid var(--line);border-radius:1.8em;padding:1.2em 2em;text-align:center}
+#title h1{margin:0;font-size:2.6em;font-weight:900;line-height:1.05;letter-spacing:.06em}#title h2{margin:.3em 0 0;font-size:1.1em;color:var(--orange)}
+#title .acts{display:flex;flex-direction:column;gap:.6em;width:16em}
+#rotate{position:fixed;inset:0;z-index:50;background:#1f3a26;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:700 18px/1.6 "Noto Sans JP",sans-serif;padding:24px}
+#rotate .ph1{width:56px;height:96px;border:5px solid #fff;border-radius:12px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:flex}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="world"><img id="mapimg" src="img/map1.jpg" alt="声と太鼓の村のマップ"><div id="ents"></div></div></div>
+  <div id="dim"></div>
+  <div id="hud">
+    <span style="display:flex;gap:.4em;align-items:flex-start;max-width:66%"><span class="pill" id="chapPill" style="flex:none">第1章</span><span class="pill" id="obj"><b>目的</b><span id="objt">―</span></span></span>
+    <span style="display:flex;gap:.4em"><button class="pill" id="mapBtn">地図</button><button class="pill" id="zukanBtn">図鑑</button><button class="pill" id="sndBtn">音：オン</button></span>
+  </div>
+  <div id="hint">行きたい場所をタップすると歩くよ</div>
+  <button id="actbtn">はなす</button>
+  <img id="bustL" class="bust" alt=""><img id="bustR" class="bust" alt="">
+  <div id="choices"></div>
+  <div id="talk"><img id="face" alt=""><div id="name">わたし</div><div id="text"></div><div id="next">▼</div></div>
+  <div id="wmap"><div id="wbox"><img src="img/world.jpg" alt="世界地図"><div id="pins"></div></div><div id="wcard"></div></div>
+  <div id="panel"></div>
+  <div id="toast"></div>
+  <div class="flash" id="flash"></div>
+  <div id="curtain"></div>
+  <div id="title">
+    <div class="box"><div class="small">時をかける伝令</div><h1>つたえ村</h1><h2>第1章　声と太鼓</h2><p class="small" style="margin:.8em 0 0">5〜10分／音が出ます（右上でオフにできます）</p></div>
+    <div class="acts"><button class="btn main" id="startBtn">タップしてはじめる</button></div>
+  </div>
+</div>
+<div id="rotate"><div class="ph1"></div><div>スマホを横にしてね</div><div style="font-size:14px;font-weight:400;opacity:.8">このゲームは横向きで遊びます</div></div>
+<script src="data/map1.js"></script>
+<script src="data/map2.js"></script>
+<script src="data/map3.js"></script>
+<script>
+{
+/* ===== サウンド（WebAudioで合成：音のファイルなし） ===== */
+const SND={ctx:null,on:true,master:null,bgmGain:null,bgmTimer:null,wind:null,
+init(){if(this.ctx)return;const C=window.AudioContext||window.webkitAudioContext;this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=.9;this.master.connect(this.ctx.destination);this.bgmGain=this.ctx.createGain();this.bgmGain.gain.value=.14;this.bgmGain.connect(this.master)},
+t(){return this.ctx.currentTime},
+noiseBuf(){if(this._nb)return this._nb;const b=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return this._nb=b},
+blip(f=880,d=.05,v=.06,type='square'){if(!this.on||!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,this.t());g.gain.exponentialRampToValueAtTime(.0001,this.t()+d);o.connect(g).connect(this.master);o.start();o.stop(this.t()+d+.02)},
+step(){if(!this.on||!this.ctx)return;const t=this.t(),n=this.ctx.createBufferSource();n.buffer=this.noiseBuf();const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=700;const g=this.ctx.createGain();g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);n.connect(f).connect(g).connect(this.master);n.start(t,Math.random());n.stop(t+.08)},
+drum(v=1){if(!this.on||!this.ctx)return;const t=this.t(),o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(48,t+.35);g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g).connect(this.master);o.start(t);o.stop(t+.75);
+ const n=this.ctx.createBufferSource();n.buffer=this.noiseBuf();const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const ng=this.ctx.createGain();ng.gain.setValueAtTime(.5*v,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.12);n.connect(f).connect(ng).connect(this.master);n.start(t);n.stop(t+.15)},
+voice(v=1){if(!this.on||!this.ctx)return;const t=this.t(),o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.linearRampToValueAtTime(340,t+.25);o.frequency.linearRampToValueAtTime(280,t+.9);
+ const f1=this.ctx.createBiquadFilter(),f2=this.ctx.createBiquadFilter();f1.type=f2.type='bandpass';f1.Q.value=f2.Q.value=6;f1.frequency.setValueAtTime(500,t);f2.frequency.setValueAtTime(900,t);f1.frequency.linearRampToValueAtTime(320,t+.5);f2.frequency.linearRampToValueAtTime(2300,t+.55);
+ const mix=this.ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5*v+.0002,t+.06);g.gain.setValueAtTime(.5*v+.0002,t+.75);g.gain.exponentialRampToValueAtTime(.0001,t+1);o.connect(f1).connect(mix);o.connect(f2).connect(mix);mix.connect(g).connect(this.master);o.start(t);o.stop(t+1.05)},
+windOn(level=.25){if(!this.ctx)return;this.windOff();if(!this.on)return;const n=this.ctx.createBufferSource();n.buffer=this.noiseBuf();n.loop=true;const f=this.ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=500;f.Q.value=.7;const g=this.ctx.createGain();g.gain.value=level;const l=this.ctx.createOscillator(),lg=this.ctx.createGain();l.frequency.value=.18;lg.gain.value=level*.5;l.connect(lg).connect(g.gain);n.connect(f).connect(g).connect(this.master);n.start();l.start();this.wind={n,l}},
+windOff(){if(this.wind){try{this.wind.n.stop();this.wind.l.stop()}catch(e){}this.wind=null}},
+jingle(ok=true){if(!this.ctx)return;(ok?[523,659,784,1047]:[392,330]).forEach((f,i)=>setTimeout(()=>this.blip(f,.18,.08,'triangle'),i*110))},
+bgmStart(){if(!this.ctx||this.bgmTimer||!this.on)return;const sc=[392,440,523,587,659,784,880],bass=[196,220,262,220],pat=[0,2,4,2,5,4,2,1,0,2,4,6,5,4,2,-1];let step=0;
+ const play=(f,d,v)=>{const t=this.t(),o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(this.bgmGain);o.start(t);o.stop(t+d+.05)};
+ this.bgmTimer=setInterval(()=>{const p=pat[step%16];if(p>=0)play(sc[p],.5,.5);if(step%4==0)play(bass[(step/4|0)%4],1.2,.6);step++},300)},
+bgmStop(){clearInterval(this.bgmTimer);this.bgmTimer=null},
+stopAll(){this.bgmStop();this.windOff()}
+};
+document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;document.hidden?SND.ctx.suspend():SND.ctx.resume()});
+
+/* ===== 共通 ===== */
+const $=s=>document.querySelector(s);
+const SP=n=>`img/sp/${n}.png`;
+const load=()=>{try{return JSON.parse(localStorage.getItem('tsutae_zukan')||'[]')}catch(e){return[]}};
+const state={bgm:true,zukan:load(),code:{},lock:true,bachi:false,area:'village',prog:{village:'intro',mountain:'arrive',juku:'arrive'},unlocked:['village']};
+const NAMES={me:['わたし','','me_f'],tsuya:['ツヤ姫','tsuya','ty_f'],sys:['ナレーション','sys',''],son:['村のおさ','son','el_f'],sci:['科学者のめ','sci',''],kid:['村の子ども','npc','kid_f'],wo:['村の女の人','npc','wo_f'],ar:['見張りの狩人','npc','ar_f'],cap:['見張りの隊長','npc','c2_cap'],boy:['若い見張り番','npc','c2_boy'],wood:['薪運びのおじさん','npc','c2_wood'],girl2:['山の女の子','npc','c2_girl'],old:['物知りのおじいさん','npc','c2_old'],hana:['町の女の子','npc','c3_hana'],ton:['問屋場の役人','npc','c3_ton'],hik:['飛脚','npc','c3_hik'],oka:['旅籠のおかみ','npc','c3_oka'],tabi:['旅の商人','npc','c3_tabi']};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let typing=null,waitTap=null;
+function paginate(text){const el=$('#text'),talk=$('#talk');const maxH=talk.clientHeight-el.offsetTop-parseFloat(getComputedStyle(talk).paddingBottom)-2;
+ const fits=t=>{el.textContent=t;return el.scrollHeight<=maxH};const pages=[];let rest=text;
+ while(rest.length){if(fits(rest)){pages.push(rest);break}
+  let lo=1,hi=rest.length;while(lo<hi){const mid=(lo+hi+1)>>1;fits(rest.slice(0,mid))?lo=mid:hi=mid-1}
+  let cut=lo;const win=rest.slice(Math.max(0,lo-16),lo);const m=Math.max(win.lastIndexOf('\n'),win.lastIndexOf('。'),win.lastIndexOf('、'),win.lastIndexOf('！'),win.lastIndexOf('？'),win.lastIndexOf('…'));if(m>=0)cut=Math.max(0,lo-16)+m+1;
+  pages.push(rest.slice(0,cut).replace(/\n$/,''));rest=rest.slice(cut).replace(/^\n/,'')}
+ el.textContent='';return pages}
+const BU={me:'me_f',tsuya:'ty_f',son:'el_f',kid:'kid_f',wo:'wo_f',ar:'ar_f',cap:'c2_cap',boy:'c2_boy',wood:'c2_wood',girl2:'c2_girl',old:'c2_old',hana:'c3_hana',ton:'c3_ton',hik:'c3_hik',oka:'c3_oka',tabi:'c3_tabi'};
+function busts(who){const L=$('#bustL'),R=$('#bustR');if(!who||!BU[who]){L.classList.remove('show');R.classList.remove('show');return}
+ L.src='img/bust/me_f.png';L.classList.add('show');
+ if(who!=='me'){const src='img/bust/'+BU[who]+'.png';if(R.dataset.s!==src){R.classList.remove('show');R.src=src;R.dataset.s=src;void R.offsetWidth}R.classList.add('show')}
+ L.classList.toggle('dim',who!=='me');R.classList.toggle('dim',who==='me');L.classList.toggle('talking',who==='me');R.classList.toggle('talking',who!=='me')}
+function say(who,text){busts(who);return new Promise(res=>{const[n,c,face]=NAMES[who];const talk=$('#talk');talk.style.display='block';talk.classList.toggle('noface',!face);if(face)$('#face').src=SP(face);
+ const nm=$('#name');nm.textContent=n;nm.className=c;$('#choices').innerHTML='';const el=$('#text');$('#next').style.display='none';
+ if(who==='me')P.bounce();if(who==='tsuya')T.bounce();
+ const pages=paginate(text);let pg=0;const pitch={tsuya:620,me:880,son:330,kid:1000,wo:760,ar:700}[who]||520;
+ const show=()=>{const t=pages[pg];let i=0;el.textContent='';$('#next').style.display='none';clearInterval(typing);
+  typing=setInterval(()=>{el.textContent=t.slice(0,++i);if(i%2==0&&!/\s/.test(t[i-1]))SND.blip(pitch+Math.random()*80,.035,.035);if(i>=t.length){clearInterval(typing);typing=null;$('#next').style.display='block'}},28);
+  waitTap=()=>{if(typing){clearInterval(typing);typing=null;el.textContent=t;$('#next').style.display='block';return}SND.blip(1200,.04,.05);if(++pg<pages.length){show();return}waitTap=null;res()}};
+ show()})}
+$('#talk').addEventListener('click',e=>{e.stopPropagation();waitTap&&waitTap()});
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&waitTap&&!$('#panel').classList.contains('show')){e.preventDefault();waitTap()}});
+function choose(opts){$('#next').style.display='none';return new Promise(res=>{const box=$('#choices');box.innerHTML='';opts.forEach((o,i)=>{const b=document.createElement('button');b.className='btn'+(o.main?' main':'');b.textContent=o.t;b.onclick=e=>{e.stopPropagation();SND.blip(1000,.05,.06);box.innerHTML='';res(i)};box.appendChild(b)})})}
+function panel(html){const p=$('#panel');p.dataset.z='';const was=p.classList.contains('show');const c=$('#curtain');if(!was){c.classList.remove('go');void c.offsetWidth;c.classList.add('go');SND.blip(220,.25,.04,'sine')}p.innerHTML=html;p.classList.add('show');$('#app').classList.add('app-panel');return p}
+function closePanel(){const c=$('#curtain');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');$('#panel').classList.remove('show');$('#app').classList.remove('app-panel')}
+function fitPanel(){const p=$('#panel');if(!p.classList.contains('show'))return;let s=1;p.style.fontSize='';
+ const over=()=>{const r=p.getBoundingClientRect(),lim=r.bottom-parseFloat(getComputedStyle(p).paddingBottom)+2;return [...p.querySelectorAll('*')].some(e=>{const b=e.getBoundingClientRect();return b.height>0&&b.bottom>lim})};
+ while(over()&&s>.72){s-=.04;p.style.fontSize=s+'em'}}
+new MutationObserver(()=>requestAnimationFrame(fitPanel)).observe($('#panel'),{childList:true,subtree:true,characterData:true});
+function toast(t,ms=1800){const e=$('#toast');e.innerHTML=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),ms)}
+function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+const head=(t,sub='')=>`<div class="ph"><h3>${t}</h3><span class="small">${sub}</span></div>`;
+function setObj(t){$('#objt').textContent=t;$('#obj').animate([{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:400})}
+
+/* ===== フィールド：エリア・マス目・経路探索 ===== */
+const CELL=16,GW=96,GH=64;let WALK=new Uint8Array(GW*GH);
+function setWalk(M){WALK=new Uint8Array(GW*GH);M.walk.forEach((r,y)=>{for(let x=0;x<GW;x++)WALK[y*GW+x]=r[x]==='1'?1:0})}
+const okCell=(cx,cy)=>cx>=0&&cy>=0&&cx<GW&&cy<GH&&WALK[cy*GW+cx]===1;
+const okPt=(x,y)=>okCell(Math.floor(x/CELL),Math.floor(y/CELL));
+function nearestCell(cx,cy){if(okCell(cx,cy))return[cx,cy];const seen=new Uint8Array(GW*GH),q=[[cx,cy]];if(cx>=0&&cy>=0&&cx<GW&&cy<GH)seen[cy*GW+cx]=1;
+ while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH||seen[ny*GW+nx])continue;if(okCell(nx,ny))return[nx,ny];seen[ny*GW+nx]=1;q.push([nx,ny])}}return null}
+function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/6);for(let i=1;i<=n;i++){const t=i/n;if(!okPt(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
+function findPath(sx,sy,tx,ty){const s=nearestCell(Math.floor(sx/CELL),Math.floor(sy/CELL)),g=nearestCell(Math.floor(tx/CELL),Math.floor(ty/CELL));if(!s||!g)return[];
+ const N=GW*GH,G=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),closed=new Uint8Array(N);const si=s[1]*GW+s[0],gi=g[1]*GW+g[0];G[si]=0;const open=[si];const h=i=>Math.hypot(i%GW-g[0],(i/GW|0)-g[1]);
+ while(open.length){let bi=0;for(let k=1;k<open.length;k++)if(G[open[k]]+h(open[k])<G[open[bi]]+h(open[bi]))bi=k;const c=open.splice(bi,1)[0];if(c===gi)break;closed[c]=1;const cx=c%GW,cy=c/GW|0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(!okCell(nx,ny))continue;if(dx&&dy&&(!okCell(cx+dx,cy)||!okCell(cx,cy+dy)))continue;const ni=ny*GW+nx;if(closed[ni])continue;const ng=G[c]+(dx&&dy?1.414:1);if(ng<G[ni]){G[ni]=ng;from[ni]=c;if(!open.includes(ni))open.push(ni)}}}
+ if(from[gi]<0&&gi!==si)return[];const cells=[];for(let i=gi;i!==-1&&i!==si;i=from[i])cells.push(i);cells.reverse();
+ let pts=cells.map(i=>[(i%GW+.5)*CELL,((i/GW|0)+.5)*CELL]);if(okPt(tx,ty)&&gi===((Math.floor(ty/CELL))*GW+Math.floor(tx/CELL)))pts.push([tx,ty]);
+ const out=[];let cur=[sx,sy],k=0;while(k<pts.length){let j=pts.length-1;while(j>k&&!los(cur[0],cur[1],pts[j][0],pts[j][1]))j--;out.push(pts[j]);cur=pts[j];k=j+1}return out}
+
+/* ===== キャラ（スプライト） ===== */
+function makeEnt(id,img,x,y,h,opts={}){const d=document.createElement('div');d.className='ent'+(opts.spot?' spot':'');d.dataset.id=id;d.style.height=h+'px';if(opts.spot){d.style.width=h+'px';d.style.transform='translate(-50%,-70%)'}
+ if(img){const i=document.createElement('img');i.src=SP(img);i.alt='';d.appendChild(i)}$('#ents').appendChild(d);
+ const e={id,el:d,x,y,h,img,label:opts.label||'はなす',talk:opts.talk,mark:null,setImg(n){if(n!==this.img){this.img=n;this.el.firstChild.src=SP(n)}},place(){this.el.style.left=this.x+'px';this.el.style.top=this.y+'px';this.el.style.zIndex=Math.round(this.y)},
+  setMark(m){this.mark=m;let k=this.el.querySelector('.mk');if(!m){k&&k.remove();return}if(!k){k=document.createElement('div');this.el.appendChild(k)}k.className='mk'+(m==='▼'?' go':'');k.textContent=m},
+  bounce(){this.el.animate([{transform:this.el.style.transform||'translate(-50%,-100%)'},{transform:'translate(-50%,-112%)'},{transform:'translate(-50%,-100%)'}],{duration:320})}};
+ e.place();return e}
+const P=makeEnt('me','me_f',584,860,138);P.path=[];P.face='f';P.anim=0;P.stepT=0;P.trail=[];
+const T=makeEnt('tsuya','ty_f',530,870,86);T.anim=0;
+/* エリアの定義：[id, 画像, x, y, 高さ, 話す人, ボタン名, 飾りだけ] */
+const AREAS={
+ village:{name:'声と太鼓の村',chap:'第1章 声と太鼓',map:'img/map1.jpg',data:()=>window.MAP1,start:[584,860],npcs:[
+  ['elder','el_f',400,705,138,'son'],['kid','kid_f',262,800,124,'kid'],['woman','wo_f',737,650,136,'wo'],['archer','ar_f',1352,175,142,'ar'],
+  ['drum',null,200,700,130,null,'たたく'],['lookout',null,835,200,150,null,'しらべる'],['far','sp_f',1505,40,40,null,null,true]]},
+ mountain:{name:'のろしの山',chap:'第2章 のろし',map:'img/map2.jpg',data:()=>window.MAP2,start:[261,952],npcs:[
+  ['cap','c2_cap',553,737,142,'cap'],['boy','c2_boy',740,585,130,'boy'],['wood','c2_wood',610,842,142,'wood'],['girl2','c2_girl',236,905,122,'girl2'],['old','c2_old',1175,420,142,'old'],
+  ['tower',null,1060,399,150,null,'しらべる']]},
+ juku:{name:'飛脚の宿場町',chap:'第3章 手紙と飛脚',map:'img/map3.jpg',data:()=>window.MAP3,start:window.MAP3.start,npcs:window.MAP3.npcs}
+};
+let NPC={};
+function loadArea(id,pos){const A=AREAS[id];state.area=id;$('#mapimg').src=A.map;$('#mapimg').alt=A.name+'のマップ';setWalk(A.data());
+ Object.values(NPC).forEach(n=>n.el.remove());NPC={};
+ A.npcs.forEach(([nid,img,x,y,h,talk,label,deco])=>{const n=makeEnt(nid,img,x,y,h,{talk,label,spot:!img});if(deco){n.el.style.display='none';n.el.style.pointerEvents='none';n.deco=true}NPC[nid]=n});
+ const[sx,sy]=pos||A.start;P.x=sx;P.y=sy;P.path=[];P.trail=[];T.x=sx-50;T.y=sy+8;P.place();T.place();$('#chapPill').textContent=A.chap;cam=camTarget();applyCam();marks()}
+
+/* ===== カメラ・入力・ループ ===== */
+let S=1,cam={x:0,y:0};
+function resize(){const v=$('#view');S=Math.max(v.clientHeight*1.5/1024,v.clientWidth*1.12/1536)}
+addEventListener('resize',()=>{resize();requestAnimationFrame(fitPanel)});resize();
+function camTarget(){const v=$('#view'),vw=v.clientWidth/S,vh=v.clientHeight/S;return{x:Math.max(0,Math.min(1536-vw,P.x-vw/2)),y:Math.max(0,Math.min(1024-vh,P.y-vh*.45))}}
+function applyCam(){$('#world').style.transform=`translate(${-cam.x*S}px,${-cam.y*S}px) scale(${S})`}
+function toWorld(cx,cy){const r=$('#view').getBoundingClientRect();return[(cx-r.left)/S+cam.x,(cy-r.top)/S+cam.y]}
+let pending=null;
+function walkTo(x,y,then=null){P.path=findPath(P.x,P.y,x,y);pending=then;if(!P.path.length&&then){pending=null;then()}}
+function nearestAct(){let best=null,bd=1e9;for(const e of Object.values(NPC)){if(e.deco||e.el.style.display==='none')continue;const d=Math.hypot(e.x-P.x,(e.y-P.y)*1.3);if(d<bd){bd=d;best=e}}return bd<120?best:null}
+$('#view').addEventListener('click',e=>{if(state.lock)return;$('#hint').style.opacity=0;const ent=e.target.closest('.ent');
+ if(ent&&NPC[ent.dataset.id]&&!NPC[ent.dataset.id].deco){const n=NPC[ent.dataset.id];const side=P.x<n.x?-55:55;SND.blip(700,.04,.04);walkTo(n.x+side,n.y+8,()=>interact(n));return}
+ const[x,y]=toWorld(e.clientX,e.clientY);const r=document.createElement('div');r.className='ripple';r.style.left=x+'px';r.style.top=y+'px';$('#ents').appendChild(r);setTimeout(()=>r.remove(),500);walkTo(x,y)});
+$('#actbtn').addEventListener('click',e=>{e.stopPropagation();const n=nearestAct();if(n&&!state.lock)interact(n)});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(P.path.length){const[tx,ty]=P.path[0];const dx=tx-P.x,dy=ty-P.y,d=Math.hypot(dx,dy),sp=175*dt;
+  if(d<=sp){P.x=tx;P.y=ty;P.path.shift();if(!P.path.length&&pending){const f=pending;pending=null;f()}}else{P.x+=dx/d*sp;P.y+=dy/d*sp}
+  if(Math.abs(dx)>Math.abs(dy)*.8){P.face=dx<0?'l':'r'}else P.face=dy<0?'b':'f';
+  P.anim+=dt;P.stepT+=dt;if(P.stepT>.26){P.stepT=0;SND.step()}
+  if(P.face==='l'||P.face==='r'){P.setImg('me_r'+(Math.floor(P.anim/.12)%4));P.el.classList.toggle('flip',P.face==='l')}else{P.setImg(P.face==='b'?'me_b':'me_f');P.el.classList.remove('flip');P.el.style.marginTop=(Math.abs(Math.sin(P.anim*12))*-5)+'px'}
+  P.trail.push([P.x,P.y]);if(P.trail.length>60)P.trail.shift()}
+ else{if(P.face==='l'||P.face==='r'){P.setImg('me_r0')}else P.setImg(P.face==='b'?'me_b':'me_f');P.el.style.marginTop='0px'}
+ P.place();
+ const tg=P.trail.length>22?P.trail[P.trail.length-22]:[P.x-48,P.y+8];const tdx=tg[0]-T.x,tdy=tg[1]-T.y,td=Math.hypot(tdx,tdy);
+ if(td>30){const sp=Math.min(td,190*dt);T.x+=tdx/td*sp;T.y+=tdy/td*sp;T.anim+=dt;T.setImg('ty_r'+(Math.floor(T.anim/.1)%4));T.el.classList.toggle('flip',tdx<0)}else T.setImg('ty_f');
+ T.place();
+ const ct=camTarget();cam.x+=(ct.x-cam.x)*Math.min(1,dt*6);cam.y+=(ct.y-cam.y)*Math.min(1,dt*6);applyCam();
+ const n=state.lock?null:nearestAct();const ab=$('#actbtn');if(n){ab.textContent=n.label;ab.classList.add('show')}else ab.classList.remove('show');
+ if(!state.lock&&state.area==='village'&&st()==='goLookout'&&NPC.lookout&&Math.hypot(P.x-NPC.lookout.x,P.y-NPC.lookout.y)<62){P.path=[];interact(NPC.lookout)}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(t=>{last=t;loop(t)});
+const ev=async fn=>{state.lock=true;P.path=[];pending=null;try{await fn()}finally{$('#talk').style.display='none';$('#choices').innerHTML='';busts(null);$('#bustR').dataset.s='';state.lock=false}};
+
+/* ===== 法則図鑑 ===== */
+const CARDS={
+ decay:{ch:1,tag:'law',k:'自然のきまり',t:'遠いほど、弱くなる',b:'音は四方八方に広がるので、遠くへ行くほど薄まる。点のような音源なら、距離が2倍になると強さ（エネルギー）は約1/4、音の大きさで約6dB下がる。',now:'Wi-Fiの電波も、ルーターから離れるほど弱くなる。'},
+ wave:{ch:1,tag:'law',k:'自然のきまり',t:'運ばれるのは「もの」ではなく「ゆれ」',b:'音は空気のつぶがその場でゆれて、ゆれだけが次へ次へと伝わる波。空気そのものが飛んでいくわけではない。速さは1秒におよそ340m。',now:'電波も光も「ゆれ（波）」が伝わる仲間。'},
+ code:{ch:1,tag:'wise',k:'人間のくふう',t:'約束の表（符号）',b:'「ドンドン＝もどれ」のように、合図と意味の対応表を、送る人と受ける人が同じものを持つ。表がちがうと、音は届いても意味は届かない。',now:'文字コード（「あ」→決まった0と1の並び）も同じ考え方。'},
+ redund:{ch:1,tag:'wise',k:'人間のくふう',t:'くり返して、確実に（冗長性）',b:'じゃま（雑音）で一部が消えても、同じものを何回か送れば、多い方を信じて正しく受け取れる。むだに見えるけど、それが強さになる。',now:'QRコードは一部が汚れても読める。データに「予備の情報」を足しているから。'},
+ model:{ch:1,tag:'model',k:'すべてに共通する型',t:'通信の5つの部品',b:'送り手 → 送る道具 → 通り道（じゃまが入る）→ 受ける道具 → 受け手。1948年、シャノンはこの形で「通信」を一般化した。声でも太鼓でもスマホでも同じ形。',now:'スマホ→電波→基地局→…→相手のスマホ も、この型にあてはまる。'},
+ bit:{ch:2,tag:'model',k:'すべてに共通する型',t:'2択が1つで「1ビット」',b:'「ある・ない」の2通りを1つ決めると1ビット。のろし台が2つなら2×2＝4通り、3つなら8通り。N個なら2のN乗通りを区別できる。',now:'スマホの中も、すべて0と1（ビット）の並びで表している。'},
+ relay:{ch:2,tag:'wise',k:'人間のくふう',t:'中継（リレー）で、遠くへ',b:'1か所から届く距離には限りがある。届く範囲ごとに中継する場所を置けば、どこまでも先へつなげられる。',now:'電波の基地局や、海底ケーブルの途中の装置も中継のしくみ。'},
+ light:{ch:2,tag:'law',k:'自然のきまり',t:'光は、とてつもなく速い',b:'光の速さは1秒に約30万km（真空中・定義値は秒速299,792,458m）。音の約88万倍（計算）。50km先なら、光は一瞬、音は2分半ほどかかる。',now:'光ファイバーの通信が速いのは、光で送っているから。'},
+ trade:{ch:3,tag:'wise',k:'人間のくふう',t:'速さと、量は、とりあう',b:'のろしは一瞬で届くが、伝えられるのは数通りだけ。手紙は何日もかかるが、長い話をそのまま届けられる。目的に合わせて手段をえらぶ。',now:'急ぎの一言はチャット、長い資料はファイル送付…と使い分けるのと同じ。'},
+ header:{ch:3,tag:'wise',k:'人間のくふう',t:'宛先と差出人（ヘッダー）',b:'中身とは別に「どこへ」「だれから」を外側に書く。運ぶ人は中身を読まなくても、外側だけ見て正しく届けられる。',now:'インターネットのデータにも、宛先と送り元を書いた「ヘッダー」がついている。'},
+ store:{ch:3,tag:'model',k:'すべてに共通する型',t:'あずけて、つないで、運ぶ',b:'手紙は宿場ごとに次の飛脚へあずけられ、リレーで目的地へ進む。全部の道をひとりで走らなくても、区間ごとにつなげば届く。',now:'インターネットのデータも、小さな包みに分けて、中継装置から中継装置へバケツリレーで運ばれる。'}
+};
+function gain(id){if(!state.zukan.includes(id)){state.zukan.push(id);try{localStorage.setItem('tsutae_zukan',JSON.stringify(state.zukan))}catch(e){}}const c=CARDS[id];SND.jingle(true);toast(`図鑑に追加！<br><span class="tag t-${c.tag}">${c.k}</span>${c.t}`,2400)}
+function cardHTML(id){const c=CARDS[id];return `<div class="card" style="flex:1"><span class="tag t-${c.tag}">${c.k}</span><h4>${c.t}</h4><div style="font-size:.9em;line-height:1.65">${c.b}</div><div class="small" style="margin-top:.4em">いまの世界では → ${c.now}</div></div>`}
+function openZukan(ch=1){const has=id=>state.zukan.includes(id);const all=Object.keys(CARDS),ids=all.filter(i=>CARDS[i].ch===ch);
+ const tabs=[1,2,3].map(c=>`<button class="pill ${c===ch?'on':''}" data-ch="${c}">第${c}章</button>`).join('');
+ const p=panel(head(`法則図鑑（${all.filter(has).length}/${all.length}）`,'青＝自然のきまり／橙＝人間のくふう／紫＝すべてに共通する型')+`<div class="cols" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)"><div class="zl"><div class="row" style="gap:.3em">${tabs}</div>${ids.map(id=>`<button class="btn" data-id="${id}" ${has(id)?'':'disabled style="opacity:.45"'}>${has(id)?CARDS[id].t:'？？？'}</button>`).join('')}<button class="btn main" id="zc" style="margin-top:auto">とじる</button></div><div id="zd"><div class="card small" style="flex:1">まだカードがありません。歩いて集めよう。</div></div></div>`);
+ p.dataset.z='1';if(state.zwas===undefined)state.zwas=state.lock;state.lock=true;
+ p.querySelectorAll('[data-ch]').forEach(b=>b.onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);openZukan(+b.dataset.ch)});
+ p.querySelectorAll('[data-id]').forEach(b=>b.onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);p.querySelectorAll('[data-id]').forEach(x=>x.classList.toggle('sel',x===b));p.querySelector('#zd').innerHTML=cardHTML(b.dataset.id)});
+ const first=p.querySelector('[data-id]:not([disabled])');if(first)first.click();
+ p.querySelector('#zc').onclick=e=>{e.stopPropagation();closePanel();state.lock=state.zwas;state.zwas=undefined}}
+$('#zukanBtn').onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);const p=$('#panel');if(p.classList.contains('show')){if(p.dataset.z)p.querySelector('#zc').click();else toast('いまはミニゲーム中。終わったら見てね');return}if(waitTap||$('#choices').children.length||state.lock){toast('会話が終わったら見てね');return}openZukan({village:1,mountain:2,juku:3}[state.area])};
+$('#sndBtn').onclick=e=>{e.stopPropagation();SND.on=!SND.on;e.target.textContent=SND.on?'音：オン':'音：オフ';if(!SND.on)SND.stopAll();else if(state.bgm)SND.bgmStart()};
+$('#mapBtn').onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);if(state.lock||$('#panel').classList.contains('show')){toast('会話が終わったら見てね');return}ev(()=>worldMap('travel'))};
+
+/* ===== ミニゲーム1：さけんでみよう ===== */
+function shoutGame(){return new Promise(res=>{
+ const dists=[25,50,100,200,400],NOISE=46,SRC=88;// ゲーム用の仮の値（減り方だけ実際の法則：距離2倍で約6dB）
+ const lvl=d=>SRC-20*Math.log10(d);const tried=new Set();
+ const p=panel(head('さけんでみよう','仲間がいる距離をえらんで「おーい！」。風の音（赤い線）より大きく届けば聞こえる。')+`<div class="cols"><div><canvas id="cv" width="600" height="250"></canvas><div class="small">とどいた声の強さ</div><div class="meter"><i id="mv" style="width:0"></i><b style="left:${NOISE}%"></b></div></div>
+ <div><div class="small">いろいろな距離をためしてね（400mも）</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em">${dists.map(d=>`<button class="btn" data-d="${d}" style="text-align:center">${d}m</button>`).join('')}</div><div class="res" id="res"></div><div id="finbox" style="margin-top:auto"></div></div></div>`);
+ SND.windOn(.12);
+ const cv=p.querySelector('#cv'),g=cv.getContext('2d');
+ function draw(d,prog){g.clearRect(0,0,600,250);g.fillStyle='#bfe3a6';g.fillRect(0,185,600,65);
+  const x=Math.min(560,40+Math.log2(d/12.5)*104);g.font='30px sans-serif';g.fillText('🧒',12,195);g.fillText('🏹',x-15,195);
+  g.fillStyle='#7a6a55';g.font='bold 18px sans-serif';g.fillText(d+'m',x-18,228);
+  if(prog>0)for(let k=0;k<4;k++){const r=(prog*1.15-k*.12)*(x-40);if(r<=0)continue;const a=Math.max(0,1-r/560)*.9;g.strokeStyle=`rgba(232,116,59,${a})`;g.lineWidth=5*Math.max(.2,1-r/560);g.beginPath();g.arc(40,175,r,-1.1,1.1);g.stroke()}}
+ draw(25,0);
+ p.querySelectorAll('[data-d]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const d=+b.dataset.d;tried.add(d);
+  const L=lvl(d);SND.voice(Math.pow(10,(L-SRC+28)/20)*.9);
+  const t0=performance.now();await new Promise(r=>{(function an(t){const pr=Math.min(1,(t-t0)/900);draw(d,pr);pr<1?requestAnimationFrame(an):r()})(t0)});
+  p.querySelector('#mv').style.width=Math.max(0,Math.min(100,L))+'%';const ok=L>NOISE;b.classList.add(ok?'ok':'ng');
+  p.querySelector('#res').textContent=ok?`○ ${d}m：「聞こえたよー！」`:`× ${d}m：……風の音にまぎれて聞こえない`;SND.jingle(ok);
+  if(tried.has(400)&&tried.size>=3&&!p.querySelector('#fin')){p.querySelector('#finbox').innerHTML='<button class="btn main" id="fin">わかった（次へ）</button>';p.querySelector('#fin').onclick=e=>{e.stopPropagation();SND.windOff();closePanel();res()}}})
+})}
+
+/* ===== ミニゲーム2：約束の表をつくろう ===== */
+const PATS={a:'ドン',b:'ドンドン',c:'ドンドンドン',d:'ドン・ドンドン'};
+const patHTML=k=>PATS[k].split('・').map(gr=>'<i class="dot"></i>'.repeat(gr.length/2)).join('<span class="gap"></span>');
+function playPat(str){let t=0;str.split('・').forEach(gr=>{for(let i=0;i<gr.length/2;i++){setTimeout(()=>SND.drum(.8),t);t+=220}t+=200})}
+function codeGame(){return new Promise(res=>{
+ const msgs=['もどれ','あつまれ','だいじょうぶ'];const sel={};
+ const p=panel(head('約束の表をつくろう','太鼓は「ドン」しか言えない。だから、たたき方と意味の対応を先に決めておく。')+`<div class="cols" style="grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr)"><div>
+ <div class="grid4"><span></span>${Object.keys(PATS).map(k=>`<span class="small" style="text-align:center">${PATS[k]}</span>`).join('')}
+ ${msgs.map(m=>`<b style="font-size:.95em">「${m}」</b>${Object.keys(PATS).map(k=>`<button class="btn" data-m="${m}" data-k="${k}"><div class="code">${patHTML(k)}</div></button>`).join('')}`).join('')}</div></div>
+ <div><div class="small">3つの意味に、それぞれ<b>ちがう</b>たたき方をえらんでね。押すと音もなるよ。</div><div class="res" id="msg"></div><button class="btn main" id="ok" style="margin-top:auto">この表で決定</button></div></div>`);
+ p.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.dataset.m;sel[m]=b.dataset.k;p.querySelectorAll(`[data-m="${m}"]`).forEach(x=>x.classList.toggle('ok',x===b));playPat(PATS[b.dataset.k])});
+ p.querySelector('#ok').onclick=e=>{e.stopPropagation();const m=p.querySelector('#msg');
+  if(msgs.some(x=>!sel[x])){m.textContent='まだ決まっていない意味があるよ';SND.jingle(false);return}
+  const used=msgs.map(x=>sel[x]);if(new Set(used).size<used.length){m.textContent='同じたたき方が2つの意味に使われてる！受け取った人が区別できないよ';SND.jingle(false);return}
+  state.code=sel;closePanel();res()}
+})}
+
+/* ===== ミニゲーム3：太鼓で送ろう ===== */
+function sendGame(round){return new Promise(res=>{
+ const want=PATS[state.code['もどれ']];
+ const table=Object.entries(state.code).map(([m,k])=>`<span class="chip">「${m}」＝${PATS[k]}</span>`).join('');
+ const p=panel(head(round==1?'太鼓で「もどれ」を送ろう':'3回くり返して送ろう',round==1?'約束の表どおりにたたいて、遠くの仲間に送る。':`「${want}」を3回。あいだに「間」をはさんでね。`)+`<div class="cols"><div style="justify-content:center">
+ <div class="drum" id="drum">ドン</div><div class="row"><button class="btn" id="pause">間をあける</button><button class="btn" id="clr">やりなおし</button></div></div>
+ <div><div class="chips">${table}</div><div class="card" style="padding:.4em .6em"><div class="small">いま打ったもの</div><div class="code" id="seq" style="justify-content:flex-start"></div></div>
+ <button class="btn main" id="send">遠くの仲間へ送る</button><div class="res" id="out"></div><div id="nx" style="margin-top:auto"></div></div></div>`);
+ let seq=[];const show=()=>{p.querySelector('#seq').innerHTML=seq.map(x=>x=='D'?'<i class="dot"></i>':'<span class="gap"></span>').join('')};
+ const dr=p.querySelector('#drum');dr.onclick=e=>{e.stopPropagation();seq.push('D');SND.drum(1);dr.classList.add('hit');setTimeout(()=>dr.classList.remove('hit'),90);show()};
+ p.querySelector('#pause').onclick=e=>{e.stopPropagation();if(seq.length&&seq[seq.length-1]!='|')seq.push('|');SND.blip(500,.05,.04);show()};
+ p.querySelector('#clr').onclick=e=>{e.stopPropagation();seq=[];show()};
+ const toStr=s=>s.join('').split('|').filter(Boolean).map(g=>'ドン'.repeat(g.length)).join('・');
+ const decode=str=>{const h=Object.entries(state.code).find(([m,k])=>PATS[k]===str);return h?h[0]:null};
+ const next=(label,val)=>{p.querySelector('#nx').innerHTML=`<button class="btn main">${label}</button>`;p.querySelector('#nx .btn').onclick=e=>{e.stopPropagation();closePanel();res(val)}};
+ p.querySelector('#send').onclick=async e=>{e.stopPropagation();const out=p.querySelector('#out');const s=toStr(seq);
+  if(round==1){if(s!==want){out.textContent=`表では「もどれ」＝${want}。もう一度たたいてみて`;SND.jingle(false);return}
+   SND.windOn(.3);out.textContent='ドン…（風がビュウッと吹いた！）';await sleep(1400);SND.windOff();
+   const arr=want.replace(/・/g,'|').match(/ドン|\|/g);arr.splice(arr.lastIndexOf('ドン'),1);const recv=arr.join('').split('|').filter(Boolean).join('・');const meaning=decode(recv);
+   out.innerHTML=`届いたのは「${recv||'（なにも）'}」<br>→ 仲間は「${meaning||'？？？'}」だと思った…！`;SND.jingle(false);next('どうしよう…（次へ）',meaning);return}
+  if(s!==[want,want,want].join('・')){out.textContent=`「${want}」を3回、あいだに「間」をはさんで打とう（いま：${s||'なし'}）`;SND.jingle(false);return}
+  SND.windOn(.3);out.textContent='ドン…ドン…ドン…（また風が！）';await sleep(1500);SND.windOff();
+  const broken=[want,want.replace(/ドン$/,'').replace(/・$/,''),want];
+  const votes={};broken.forEach(x=>votes[x]=(votes[x]||0)+1);const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0];
+  out.innerHTML=`<div class="chips"><span class="chip">1回目 ${broken[0]}</span><span class="chip x">2回目 ${broken[1]||'消えた'}</span><span class="chip">3回目 ${broken[2]}</span></div>多いのは「${best}」→「${decode(best)}」と正しく伝わった！`;SND.jingle(true);next('やった！（次へ）')}
+})}
+
+/* ===== 科学者のめ ===== */
+function sciScene(){return new Promise(res=>{
+ const p=panel(head('科学者のめ：音の正体','空気のつぶを、ものすごく拡大してみた。')+`<div class="cols"><div style="justify-content:center"><canvas id="pc" width="600" height="250"></canvas></div>
+ <div><div class="small">「たたく」を2回押して、<b style="color:#e74c3c">赤いつぶ</b>1つだけを目で追ってみよう。</div><button class="btn main" id="hit">たたく</button><div id="q" style="display:flex;flex-direction:column;gap:.4em"></div></div></div>`);
+ const c=p.querySelector('#pc'),g=c.getContext('2d');const pts=[];for(let i=0;i<34;i++)for(let j=0;j<8;j++)pts.push({x0:20+i*17,y:24+j*29+(i%2)*6,red:i==17&&j==3});
+ const pulses=[];let run=true,n=0;
+ (function frame(t){if(!run)return;g.clearRect(0,0,600,250);
+  for(let i=pulses.length-1;i>=0;i--)if((t-pulses[i])/1000*180>700)pulses.splice(i,1);
+  pulses.forEach(s=>{const f=(t-s)/1000*180;g.fillStyle='rgba(232,116,59,.22)';g.fillRect(20+f-70,0,70,250)});
+  pts.forEach(q=>{let dx=0;pulses.forEach(s=>{const d=(t-s)/1000*180-(q.x0-20);if(d>0&&d<70)dx+=Math.sin(d/70*Math.PI*2)*7});g.beginPath();g.arc(q.x0+dx,q.y,q.red?6:4,0,7);g.fillStyle=q.red?'#e74c3c':'#5b8fc7';g.fill()});
+  requestAnimationFrame(frame)})(performance.now());
+ p.querySelector('#hit').onclick=async e=>{e.stopPropagation();pulses.push(performance.now());SND.drum(.7);n++;
+  if(n==2&&!p.querySelector('#qa')){await sleep(1800);const q=p.querySelector('#q');q.innerHTML='<b id="qa">赤いつぶは、どうなった？</b>';
+   [['右へ飛んでいった',0],['その場で、行ったり来たりしただけ',1],['消えた',0]].forEach(([t,ok])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=e=>{e.stopPropagation();if(ok){b.classList.add('ok');SND.jingle(true);setTimeout(()=>{run=false;closePanel();res()},900)}else{b.classList.add('ng');SND.jingle(false)}};q.appendChild(b)})}}
+})}
+
+/* ===== ズームアウト：世界地図（時代＝地域） ===== */
+const REG=[['village','声と太鼓の村','第1章',18,76],['mountain','のろしの山','第2章',20,44],['juku','飛脚の宿場町','第3章',42,50],['','電話の町','',36,27],['','電信の駅','',76,42],['','電波塔の港','',65,12],['','光の都','',87,15]];
+function worldMap(mode='learn'){return new Promise(async res=>{
+ const w=$('#wmap'),box=$('#wbox');w.classList.add('show');$('#wcard').classList.remove('show');$('#pins').innerHTML='';
+ const cur=REG.find(r=>r[0]===state.area);box.style.transformOrigin=`${cur[3]}% ${cur[4]}%`;
+ box.style.transition='none';box.style.transform='translate(-50%,-50%) scale(4)';void box.offsetWidth;await sleep(300);
+ box.style.transition='';box.style.transform='translate(-50%,-50%) scale(1)';SND.blip(300,.6,.05,'sine');await sleep(2300);
+ $('#pins').innerHTML=REG.map(([id,t,s,x,y],i)=>{const open=id&&state.unlocked.includes(id);const now=id===state.area;return `<div class="pin ${now?'now':''} ${open&&mode==='travel'?'go':''}" data-a="${open?id:''}" style="left:${x}%;top:${y}%;animation-delay:${i*.2}s">${t}<small>${now?'いまここ':open?s:(s||'まだ行けない')}</small></div>`}).join('');
+ await sleep(REG.length*200+300);
+ const c=$('#wcard');
+ if(mode==='learn'){
+  c.innerHTML=`<b>つたえる歴史は、1本の道</b><table><tr><th>この時代に<br>ある</th><td>声、太鼓、みんなで決めた約束</td></tr><tr><th>ない</th><td>文字、電気、電波</td></tr></table><div class="small">どの時代にも共通：<b>送り手・送る道具・通り道・受ける道具・受け手</b>と、<b>じゃま（雑音）</b></div><button class="btn main">「共通の型」をくわしく見る</button>`;c.classList.add('show');
+  c.querySelector('.btn').onclick=e=>{e.stopPropagation();c.classList.remove('show');w.classList.remove('show');res(null)};return}
+ if(mode==='compare'){
+  c.innerHTML=`<b>3つの時代をくらべると</b><table><tr><th>声・太鼓</th><td>すぐ届く／近くだけ／合図は少し</td></tr><tr><th>のろし</th><td>一瞬で遠くへ／中継が必要／数通りだけ</td></tr><tr><th>手紙</th><td>何日もかかる／長い話をそのまま／宛先で届く</td></tr></table><div class="small">どれも「送り手・道具・通り道・じゃま・受け手」の同じ型。ちがうのは<b>速さ・量・距離</b>のバランス。</div><button class="btn main">なるほど</button>`;c.classList.add('show');
+  c.querySelector('.btn').onclick=e=>{e.stopPropagation();c.classList.remove('show');w.classList.remove('show');res(null)};return}
+ c.innerHTML=`<b>どこへ行く？</b><div class="small">行ける場所をタップ（いまいる場所でもOK）</div><button class="btn">とじる</button>`;c.classList.add('show');
+ const done=v=>{c.classList.remove('show');w.classList.remove('show');res(v)};
+ c.querySelector('.btn').onclick=e=>{e.stopPropagation();done(null)};
+ $('#pins').querySelectorAll('.pin').forEach(pn=>pn.onclick=e=>{e.stopPropagation();const a=pn.dataset.a;if(!a){toast('まだ行けない場所です');return}SND.blip(1000,.06,.06);done(a)});
+})}
+function modelScene(){return new Promise(res=>{
+ const bx=(t,s,c)=>`<div class="bx" style="border-color:${c}"><b>${t}</b>${s}</div>`,ar='<div class="ar">→</div>';
+ const flow=a=>`<div class="flow">${bx('送り手',a[0],'#e8743b')}${ar}${bx('送る道具',a[1],'#e8743b')}${ar}${bx('通り道',a[2],'#3a7bd5')}${ar}${bx('受ける道具',a[3],'#5fa84a')}${ar}${bx('受け手',a[4],'#5fa84a')}</div>`;
+ const p=panel(head('すべてに共通する型','1948年、シャノンという研究者は「通信とは何か」を、どんな手段にもあてはまる形で書いた（その図をやさしく言いかえたもの）。')+`
+ <div class="small">第1章の太鼓では…（じゃま：<b style="color:#c0392b">風の音</b>）</div>${flow(['村のおさ','太鼓','空気','耳','遠くの仲間'])}
+ <div class="small">いまのスマホでは…（じゃま：<b style="color:#c0392b">電波の混雑・壁・ほかの電波 など</b>）</div>${flow(['あなた','スマホ','電波・光ファイバー','相手のスマホ','友だち'])}
+ <button class="btn main" style="margin-top:auto;width:50%;align-self:flex-end">なるほど</button>`);
+ p.querySelector('.btn.main').onclick=e=>{e.stopPropagation();closePanel();res()}})}
+
+/* ===== クイズ・出典 ===== */
+async function quiz(){const Q=[
+ {q:'仲間との距離が2倍になると、届く声の強さ（エネルギー）は？',a:['2倍になる','半分になる','約4分の1になる'],c:2,e:'音は広がりながら進むので、距離2倍で広がる面積は4倍。強さは約1/4（約6dB下がる）。'},
+ {q:'太鼓で、ちがう意味を伝えるために一番大事なのは？',a:['思いきり強くたたくこと','送る人と受ける人が、同じ約束の表を持つこと','毎回ちがうたたき方をすること'],c:1,e:'表がちがうと、音が届いても意味は届かない。これが「符号」の考え方。'},
+ {q:'風で合図の一部が消えてしまう。いちばん良い工夫は？',a:['同じ合図を何回かくり返す','合図を短くする','あきらめる'],c:0,e:'くり返し（冗長性）があれば、多い方を信じて正しく受け取れる。'},
+ {q:'音が伝わるとき、空気のつぶは？',a:['音といっしょに遠くまで飛んでいく','その場でゆれて、ゆれだけが伝わる'],c:1,e:'運ばれるのは「もの」ではなく「ゆれ（波）」。電波も光も同じ仲間。'}];
+ let score=0;
+ for(let i=0;i<Q.length;i++){const q=Q[i];say('tsuya',`だい${i+1}もん（全${Q.length}もん）\n${q.q}`);await sleep(50);
+  const pick=await choose(q.a.map(t=>({t})));if(typing){clearInterval(typing);typing=null}waitTap=null;const ok=pick===q.c;if(ok)score++;SND.jingle(ok);
+  await say('tsuya',(ok?'せいかい！ ':`ざんねん。正解は「${q.a[q.c]}」。\n`)+q.e)}
+ return [score,Q.length]}
+function sources(){return new Promise(res=>{const p=panel(head('この章の出典')+`<div class="cols"><div style="font-size:.85em;line-height:1.55;gap:.5em">
+ <div><b>音の速さ（1秒におよそ340m）</b><br>気象庁「はれるんライブラリー」<br><a href="https://www.jma.go.jp/jma/kids/kids/faq/a3_16.html" target="_blank" rel="noopener">jma.go.jp/jma/kids/kids/faq/a3_16.html</a></div>
+ <div><b>距離が2倍で約6dB下がる（点音源）</b><br>日本建設業連合会 建築音響用語集「距離減衰」<br><a href="https://nikkenren.com/kenchiku/sound/pdf/glossary/ka-0500.pdf" target="_blank" rel="noopener">nikkenren.com/…/ka-0500.pdf</a></div>
+ <div><b>通信の一般モデル（1948）</b><br>C. E. Shannon “A Mathematical Theory of Communication” Fig.1（再録PDF）<br><a href="https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf" target="_blank" rel="noopener">people.math.harvard.edu/…/entropy.pdf</a></div></div>
+ <div><div class="small">※村・人物・合図・世界地図はゲームのための創作です（特定の時代・地域の再現ではありません）。<br>※「さけんでみよう」の声と風の強さの数値はゲーム用の仮の値です（減り方の割合だけ実際の法則に合わせています）。<br>※QRコードの例は一般的な説明です（規格の詳細は未確認）。</div><button class="btn main" style="margin-top:auto">とじる</button></div></div>`);
+ p.querySelector('.btn.main').onclick=e=>{e.stopPropagation();closePanel();res()}})}
+
+/* ===== 第2章ミニゲーム：のろし台は何本？（ビット） ===== */
+function bitGame(){return new Promise(res=>{
+ const MSG=['敵はいない','敵が少し','敵が多い','大軍が来た'];let step=0,seen=new Set();
+ const p=panel(head('のろしで何通り伝えられる？','煙は「上がっている・いない」の2通りだけ。伝えたいことは4つ。')+`<div class="cols"><div><div class="card"><b>伝えたいこと</b><div class="chips" style="margin-top:.3em">${MSG.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div><div id="q1"><div class="small">のろし台に、たき火を何本用意すれば足りる？</div><div class="row">${[1,2,3,4].map(n=>`<button class="btn" data-n="${n}">${n}本</button>`).join('')}</div></div><div class="res" id="r1"></div></div>
+ <div id="right"><div class="small">（答えるとためせるよ）</div></div></div>`);
+ p.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();const n=+b.dataset.n;
+  if(n===1){b.classList.add('ng');p.querySelector('#r1').textContent='1本だと「ある・ない」の2通りだけ。4つは区別できないよ';SND.jingle(false);return}
+  if(n>2){b.classList.add('ng');p.querySelector('#r1').textContent='足りるけど、もっと少なくてもできるよ。なるべく少なく！';SND.jingle(false);return}
+  b.classList.add('ok');p.querySelector('#r1').textContent='2本なら 2×2＝4通り！ ためしてみよう';SND.jingle(true);
+  const R=p.querySelector('#right');const f=[0,0];
+  const draw=()=>{const i=f[0]*2+f[1];R.innerHTML=`<div class="small">火をつけたり消したりして、4通りぜんぶ見てみよう（${seen.size}/4）</div><div class="row">${f.map((v,k)=>`<button class="btn ${v?'ok':''}" data-f="${k}" style="min-height:4.2em;font-size:1.4em">${v?'🔥':'・'}</button>`).join('')}</div><div class="card" style="text-align:center"><div class="small">この合図の意味</div><b style="font-size:1.2em">${MSG[i]}</b></div><div id="fin" style="margin-top:auto"></div>`;
+   R.querySelectorAll('[data-f]').forEach(x=>x.onclick=e=>{e.stopPropagation();f[+x.dataset.f]^=1;SND.blip(f[+x.dataset.f]?660:330,.08,.06,'triangle');seen.add(f[0]*2+f[1]);draw()});
+   if(seen.size>=4){R.querySelector('#fin').innerHTML='<button class="btn main">4通り、ぜんぶ伝えられる！</button>';R.querySelector('#fin .btn').onclick=e=>{e.stopPropagation();closePanel();res()}}};
+  seen.add(0);draw()})})}
+
+/* ===== 第2章ミニゲーム：のろし台をつなごう（中継） ===== */
+function relayGame(){return new Promise(res=>{
+ const H=[0,8,13,21,27,34,42,50],VIS=15;const on=new Set([0,50]);
+ const p=panel(head('のろし台をつなごう','見えるのは15kmまで。海辺（0km）から都（50km）まで、合図をつなぐ台をえらんでね。')+`<div class="cols" style="grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr)"><div><canvas id="rc" width="700" height="260"></canvas><div class="small">丘をタップして、のろし台を置く・はずす</div></div>
+ <div><div class="card small" id="cnt"></div><button class="btn main" id="go">のろしを送る</button><div class="res" id="out"></div><div id="nx" style="margin-top:auto"></div></div></div>`);
+ const c=p.querySelector('#rc'),g=c.getContext('2d');const X=km=>30+km*12.8;let lit=-1,busy=false;
+ function draw(){g.clearRect(0,0,700,260);g.fillStyle='#e9e1cf';g.fillRect(0,0,700,260);g.fillStyle='#7d8a3c';g.fillRect(0,200,700,60);
+  H.forEach(km=>{const x=X(km);g.fillStyle='#8f9a52';g.beginPath();g.moveTo(x-30,200);g.quadraticCurveTo(x,140,x+30,200);g.fill();
+   if(on.has(km)){g.fillStyle='#6b5a48';g.fillRect(x-9,150,18,16);if(lit>=km){g.fillStyle='rgba(120,120,120,.6)';for(let k=0;k<4;k++){g.beginPath();g.arc(x+Math.sin(k)*6,135-k*22,9+k*3,0,7);g.fill()}g.fillStyle='#e8743b';g.beginPath();g.arc(x,148,7,0,7);g.fill()}}
+   g.fillStyle='#2f2a24';g.font='bold 15px sans-serif';g.textAlign='center';g.fillText(km+'km',x,235)});
+  g.textAlign='left';g.font='bold 15px sans-serif';g.fillText('海辺',10,25);g.textAlign='right';g.fillText('都',690,25);
+  p.querySelector('#cnt').textContent=`置いたのろし台：${on.size-2}か所（両はしは固定）`}
+ draw();
+ c.onclick=e=>{e.stopPropagation();if(busy)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*700/r.width;const km=H.reduce((a,b)=>Math.abs(X(b)-x)<Math.abs(X(a)-x)?b:a);if(km===0||km===50)return;on.has(km)?on.delete(km):on.add(km);SND.blip(500,.05,.05);lit=-1;draw()};
+ p.querySelector('#go').onclick=async e=>{e.stopPropagation();if(busy)return;busy=true;const out=p.querySelector('#out');const list=[...on].sort((a,b)=>a-b);lit=-1;
+  for(let i=0;i<list.length;i++){if(i>0&&list[i]-list[i-1]>VIS){out.textContent=`${list[i-1]}km の台から ${list[i]}km の台まで ${list[i]-list[i-1]}km。遠すぎて煙が見えない！`;SND.jingle(false);busy=false;return}lit=list[i];draw();SND.blip(300+i*80,.15,.06,'triangle');await sleep(600)}
+  const n=list.length-2;out.textContent=n<=3?`都まで届いた！ 中継は${n}か所。これが最少だよ`:`都まで届いた！ 中継は${n}か所。もっと少なくてもつなげるかも？`;SND.jingle(true);busy=false;
+  p.querySelector('#nx').innerHTML='<button class="btn main">つながった（次へ）</button>';p.querySelector('#nx .btn').onclick=e=>{e.stopPropagation();closePanel();res()}};
+})}
+
+/* ===== 第2章 科学者のめ：光と音の速さ ===== */
+function lightScene(){return new Promise(res=>{
+ const p=panel(head('科学者のめ：光と音、どっちが速い？','距離を変えて、届くまでの時間をくらべてみよう（計算した目安）。')+`<div class="cols"><div><input id="km" type="range" min="1" max="100" value="50" style="width:100%"><div class="card"><div>距離：<b id="kv">50</b> km</div><div style="margin-top:.4em">光（のろしの煙が見える）：<b id="tl"></b></div><div class="meter"><i id="ml" style="width:1%;background:#e8b13b"></i></div><div style="margin-top:.4em">音（太鼓の音が聞こえる）：<b id="ts"></b></div><div class="meter"><i id="ms" style="width:100%"></i></div></div><div class="small">光は1秒に約30万km、音は1秒に約340mで計算。</div></div>
+ <div><div class="small">気づいたことは？</div><div id="q" style="display:flex;flex-direction:column;gap:.4em"></div></div></div>`);
+ const upd=()=>{const km=+p.querySelector('#km').value;p.querySelector('#kv').textContent=km;const tl=km/300000,ts=km*1000/340;p.querySelector('#tl').textContent=(tl*1000).toFixed(3)+'ミリ秒（ほぼ一瞬）';p.querySelector('#ts').textContent=ts>=60?`${Math.floor(ts/60)}分${Math.round(ts%60)}秒`:`${ts.toFixed(1)}秒`;p.querySelector('#ms').style.width=Math.min(100,ts/3)+'%'};
+ p.querySelector('#km').oninput=upd;p.querySelector('#km').onclick=e=>e.stopPropagation();upd();
+ [['光と音は同じくらい',0],['光は、音よりとてつもなく速い',1],['音のほうが速い',0]].forEach(([t,ok])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=e=>{e.stopPropagation();if(ok){b.classList.add('ok');SND.jingle(true);setTimeout(()=>{closePanel();res()},900)}else{b.classList.add('ng');SND.jingle(false)}};p.querySelector('#q').appendChild(b)})})}
+
+/* ===== 第3章ミニゲーム：どれで伝える？（速さと量） ===== */
+function methodGame(){return new Promise(res=>{
+ const Q=[['「敵が来た！」と、いますぐ遠くの山へ','のろし'],['「ごはんだよー」と、となりの家へ','声'],['旅の様子と、家族へのお願いを、遠い京の兄へ','手紙']];const M=['声','のろし','手紙'];let i=0;
+ const p=panel(head('どれで伝える？','それぞれ、いちばん合う方法をえらんでね。')+`<div class="cols"><div><div class="card"><div class="small" id="qn"></div><b id="qt" style="font-size:1.05em"></b></div><div class="row" id="ch">${M.map(m=>`<button class="btn" data-m="${m}">${m}</button>`).join('')}</div><div class="res" id="out"></div></div>
+ <div><table><tr><th></th><th>速さ</th><th>量</th></tr><tr><th>声</th><td>すぐ</td><td>少し・近くだけ</td></tr><tr><th>のろし</th><td>一瞬</td><td>数通りだけ</td></tr><tr><th>手紙</th><td>何日も</td><td>たくさん</td></tr></table><div id="nx" style="margin-top:auto"></div></div></div>`);
+ const show=()=>{p.querySelector('#qn').textContent=`${i+1}／${Q.length}`;p.querySelector('#qt').textContent=Q[i][0];p.querySelectorAll('[data-m]').forEach(b=>b.className='btn')};show();
+ p.querySelectorAll('[data-m]').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(b.dataset.m===Q[i][1]){b.classList.add('ok');SND.jingle(true);p.querySelector('#out').textContent='ぴったり！';await sleep(700);i++;if(i<Q.length){p.querySelector('#out').textContent='';show()}else{p.querySelector('#out').textContent='ぜんぶ正解！ 目的で手段を選ぶんだね';p.querySelector('#nx').innerHTML='<button class="btn main">次へ</button>';p.querySelector('#nx .btn').onclick=e=>{e.stopPropagation();closePanel();res()}}}else{b.classList.add('ng');SND.jingle(false);p.querySelector('#out').textContent=b.dataset.m==='のろし'?'のろしは数通りしか伝えられないよ':b.dataset.m==='声'?'声は遠くまで届かないよ':'手紙だと何日もかかっちゃう'}})})}
+
+/* ===== 第3章ミニゲーム：封筒を書こう（宛先・差出人） ===== */
+function envelopeGame(){return new Promise(res=>{
+ const CARDSX=[['to','京・三条 ○○屋の 兄さまへ'],['from','宿場町 はな より'],['body','元気です。旅の話を聞かせて…（長い手紙）']];const SL=[['to','おもて（どこへ）'],['from','うら（だれから）'],['body','なか（中身）']];let pick=null;const put={};
+ const p=panel(head('手紙のつつみを書こう','運ぶ人が中を読まなくても届けられるように、書く場所を決めよう。')+`<div class="cols"><div><div class="small">① 下の札をえらぶ → ② 右の場所をタップ</div><div id="cards" style="display:flex;flex-direction:column;gap:.4em">${CARDSX.map(([k,t])=>`<button class="btn" data-c="${k}">${t}</button>`).join('')}</div><div class="res" id="out"></div></div>
+ <div><div id="slots" style="display:flex;flex-direction:column;gap:.4em">${SL.map(([k,t])=>`<div class="card" data-s="${k}" style="cursor:pointer;min-height:3.2em"><div class="small">${t}</div><b class="v"></b></div>`).join('')}</div><div id="nx" style="margin-top:auto"></div></div></div>`);
+ p.querySelectorAll('[data-c]').forEach(b=>b.onclick=e=>{e.stopPropagation();pick=b.dataset.c;p.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('ok',x===b));SND.blip(800,.04,.05)});
+ p.querySelectorAll('[data-s]').forEach(s=>s.onclick=e=>{e.stopPropagation();if(!pick)return;const out=p.querySelector('#out');
+  if(pick!==s.dataset.s){SND.jingle(false);out.textContent=s.dataset.s==='to'?'おもてには「どこへ」を書くよ':s.dataset.s==='from'?'うらには「だれから」を書くよ':'中身は、なかに入れるよ';return}
+  put[pick]=1;s.querySelector('.v').textContent=CARDSX.find(c=>c[0]===pick)[1];s.style.borderColor='var(--leaf)';p.querySelector(`[data-c="${pick}"]`).style.display='none';pick=null;SND.jingle(true);out.textContent='';
+  if(Object.keys(put).length===3){out.textContent='できた！ 外側だけで「どこへ・だれから」が分かる';p.querySelector('#nx').innerHTML='<button class="btn main">問屋場へ持っていく</button>';p.querySelector('#nx .btn').onclick=e=>{e.stopPropagation();closePanel();res()}}})})}
+
+/* ===== 第3章ミニゲーム：宿場をつないで京へ（中継・あずけて運ぶ） ===== */
+function routeGame(){return new Promise(res=>{
+ const STEPS=[{at:'この宿場',ch:[['京へ（西の街道）',1],['北の山の村へ',0]]},{at:'となりの宿場',ch:[['海沿いの港へ',0],['京へ（西の街道）',1]]},{at:'峠の宿場',ch:[['京へ（西の街道）',1],['南の寺へ',0]]}];let i=0;
+ const p=panel(head('宿場をつないで、京へ届けよう','飛脚は宿場ごとに交代する。宛先「京」を見て、次の道をえらんでね。')+`<div class="cols" style="grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr)"><div><canvas id="rt" width="700" height="250"></canvas></div>
+ <div><div class="card"><div class="small">宛先</div><b>京・三条 ○○屋の 兄さまへ</b></div><div class="small" id="at"></div><div id="ch" style="display:flex;flex-direction:column;gap:.4em"></div><div class="res" id="out"></div><div id="nx" style="margin-top:auto"></div></div></div>`);
+ const g=p.querySelector('#rt').getContext('2d');const ST=[[60,200],[230,150],[400,170],[560,90],[660,60]];
+ function draw(k){g.clearRect(0,0,700,250);g.fillStyle='#e9e1cf';g.fillRect(0,0,700,250);g.strokeStyle='#cdb38c';g.lineWidth=10;g.beginPath();ST.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  ST.forEach(([x,y],j)=>{g.fillStyle=j<=k?'#c65a32':'#8a7f6e';g.beginPath();g.arc(x,y,13,0,7);g.fill();g.fillStyle='#2f2a24';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(j===0?'ここ':j===ST.length-1?'京':`宿場${j}`,x,y+32)});
+  const[x,y]=ST[Math.min(k,ST.length-1)];g.font='26px sans-serif';g.fillText('📦',x,y-18)}
+ const show=()=>{draw(i);if(i>=STEPS.length){p.querySelector('#at').textContent='';p.querySelector('#ch').innerHTML='';p.querySelector('#out').textContent='京に着いた！ 4人の飛脚でリレーして届けたよ';SND.jingle(true);p.querySelector('#nx').innerHTML='<button class="btn main">届いた！（次へ）</button>';p.querySelector('#nx .btn').onclick=e=>{e.stopPropagation();closePanel();res()};return}
+  p.querySelector('#at').textContent=`いま：${STEPS[i].at}。次の飛脚にあずける。どっちの道？`;const C=p.querySelector('#ch');C.innerHTML='';STEPS[i].ch.forEach(([t,ok])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=async e=>{e.stopPropagation();if(ok){b.classList.add('ok');SND.blip(700,.08,.06,'triangle');p.querySelector('#out').textContent='次の飛脚へバトンタッチ！';await sleep(600);i++;p.querySelector('#out').textContent='';show()}else{b.classList.add('ng');SND.jingle(false);p.querySelector('#out').textContent='宛先は「京」。道しるべをよく見て！'}};C.appendChild(b)})};show()})}
+
+/* ===== 第3章 科学者のめ：速さくらべ ===== */
+function speedScene(){return new Promise(res=>{
+ const p=panel(head('くらべてみよう：江戸から京都まで','約492km（国の資料の値）。')+`<div class="cols"><div><div class="card"><div>歩いて：<b>2週間ほど</b></div><div class="meter"><i style="width:100%"></i></div><div style="margin-top:.4em">飛脚のリレー：<b>3〜4日</b></div><div class="meter"><i style="width:25%;background:#c65a32"></i></div><div style="margin-top:.4em">のろし（光）：<b>計算ではほぼ一瞬</b></div><div class="meter"><i style="width:1%;background:#e8b13b"></i></div></div><div class="small">ただし、のろしで送れるのは数通りの合図だけ。手紙の中身は運べない。</div></div>
+ <div><div class="small">飛脚が速いのは、なぜ？</div><div id="q" style="display:flex;flex-direction:column;gap:.4em"></div></div></div>`);
+ [['ひとりが休まず走り続けたから',0],['宿場ごとに走る人を替えて、リレーしたから',1],['近道を通ったから',0]].forEach(([t,ok])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=e=>{e.stopPropagation();if(ok){b.classList.add('ok');SND.jingle(true);setTimeout(()=>{closePanel();res()},900)}else{b.classList.add('ng');SND.jingle(false)}};p.querySelector('#q').appendChild(b)})})}
+
+/* ===== 共通：クイズ・出典 ===== */
+async function quizRun(Q){let score=0;
+ for(let i=0;i<Q.length;i++){const q=Q[i];say('tsuya',`だい${i+1}もん（全${Q.length}もん）\n${q.q}`);await sleep(50);
+  const pick=await choose(q.a.map(t=>({t})));if(typing){clearInterval(typing);typing=null}waitTap=null;const ok=pick===q.c;if(ok)score++;SND.jingle(ok);
+  await say('tsuya',(ok?'せいかい！ ':`ざんねん。正解は「${q.a[q.c]}」。\n`)+q.e)}
+ await say('tsuya',`${Q.length}もん中 ${score}もん正解。${score==Q.length?'かんぺきですわ！':score>=Q.length-1?'なかなかやるわね。':'図鑑を見なおしてごらんなさい。'}`);return score}
+function srcPanel(items,notes){return new Promise(res=>{const p=panel(head('この章の出典')+`<div class="cols"><div style="font-size:.85em;line-height:1.55;gap:.5em">${items.map(([t,s,u,l])=>`<div><b>${t}</b><br>${s}<br><a href="${u}" target="_blank" rel="noopener">${l}</a></div>`).join('')}</div><div><div class="small">${notes}</div><button class="btn main" style="margin-top:auto">とじる</button></div></div>`);
+ p.querySelector('.btn.main').onclick=e=>{e.stopPropagation();closePanel();res()}})}
+
+/* ===== 進行状態と目印 ===== */
+const st=()=>state.prog[state.area];
+const setSt=v=>{state.prog[state.area]=v};
+const OBJ={
+ village:{talkElder:'村のおさに話しかけよう',goLookout:'見晴らし台から、さけんでみよう',goDrum:()=>state.bachi?'広場の太鼓で合図を送ろう':'太鼓のばちを持っている人をさがそう',report:'村のおさに知らせよう',done:'第1章クリア！ 右上の「地図」から次へ'},
+ mountain:{arrive:'―',talkCap:'見張りの隊長に話しかけよう',needWood:'薪を運んでいる人をさがそう',bits:'大きなのろし台をしらべよう',relay:'若い見張り番に話しかけよう',science:'物知りのおじいさんに話を聞こう',report:'隊長に報告しよう',done:'第2章クリア！ 右上の「地図」から次へ'},
+ juku:{arrive:'―',talkHana:'手紙を持った女の子に話しかけよう',envelope:'問屋場の役人に話しかけよう',route:'飛脚に手紙をあずけよう',science:'旅の商人に話を聞こう',report:'女の子に知らせよう',done:'第3章クリア！ つづきは準備中'}};
+const MARK={village:{talkElder:{elder:'！'},goLookout:{lookout:'▼'},goDrum:()=>state.bachi?{drum:'▼'}:{drum:'▼',kid:'！'},report:{elder:'！'}},
+ mountain:{talkCap:{cap:'！'},needWood:{wood:'！'},bits:{tower:'▼'},relay:{boy:'！'},science:{old:'！'},report:{cap:'！'}},
+ juku:{talkHana:{hana:'！'},envelope:{ton:'！'},route:{hik:'！'},science:{tabi:'！'},report:{hana:'！'}}};
+function marks(){Object.values(NPC).forEach(n=>n.setMark(null));let m=(MARK[state.area]||{})[st()];if(typeof m==='function')m=m();Object.entries(m||{}).forEach(([k,v])=>NPC[k]&&NPC[k].setMark(v));
+ let o=(OBJ[state.area]||{})[st()];if(typeof o==='function')o=o();setObj(o||'―')}
+function interact(n){if(state.lock)return;P.face=n.x<P.x?'l':'r';ev(async()=>{await H[state.area](n,st());marks()})}
+
+/* ===== 移動（世界地図から） ===== */
+async function goArea(id){if(!id||id===state.area){return}flash();SND.blip(500,.3,.06,'sine');await sleep(300);loadArea(id);await sleep(400);if(st()==='arrive')await ARRIVE[id]()}
+$('#mapBtn').onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);if(state.lock||$('#panel').classList.contains('show')){toast('会話が終わったら見てね');return}ev(async()=>{const a=await worldMap('travel');await goArea(a)}).then(marks)};
+async function offerNext(next,label){state.unlocked.includes(next)||state.unlocked.push(next);
+ await say('tsuya',`「${label}」へ行けるようになりましたわ。\nいますぐ行く？　右上の「地図」からも行けますわ。`);
+ const c=await choose([{t:'行く！',main:true},{t:'もう少しここを歩く'}]);if(c===0){const w=await worldMap('travel');await goArea(w)}}
+
+/* ===== 第2章：のろしの山 ===== */
+const ARRIVE={
+ mountain:async()=>{
+  await say('sys','光をくぐると、そこは山の上。\n風が冷たく、遠くまで尾根がつらなっている。');
+  await say('tsuya','第1章の村より、少し後の時代ですわ。\n人が増えて「国」ができ、遠くの海からの攻めに、そなえるようになった時代。');
+  await say('me','見て、石を積んだ台がある。あれ、なに？');
+  await say('tsuya','その答えは、見張りの隊長に聞いてごらんなさい。');setSt('talkCap')},
+ juku:async()=>{
+  await say('sys','光をくぐると、にぎやかな通りに出た。\n荷物をかついだ人や、旅人が行き交っている。');
+  await say('tsuya','ずっと時代が進んで、江戸時代ごろの宿場町ですわ。\n文字が広まって、手紙で長い話を届けられるようになったの。');
+  await say('me','あの女の子、手紙を持って困ってるみたい……');setSt('talkHana')}};
+const H={};
+H.mountain=async(n,s)=>{
+ if(n.id==='cap'){
+  if(s==='talkCap'){
+   await say('cap','旅の者か。ちょうどいい、手が足りぬ。\n海の向こうから船が来たら、そのことを一刻も早く都へ知らせねばならん。');
+   await say('cap','走らせれば何日もかかる。だから、山から山へ「のろし」――煙の合図をつなぐのだ。');
+   await say('me','煙なら、声や太鼓より、ずっと遠くから見えるね！');
+   await say('cap','だが、薪が足りん。薪運びの男を手伝ってきてくれ。');setSt('needWood')}
+  else if(s==='report'){
+   await say('cap','見事だ。都までの合図、たしかにつながった。');
+   await say('cap','だが……のろしで伝えられるのは、決めておいた数通りだけ。\n「船は何そうで、どこから来て、何をしている」――そんな話までは送れぬ。');
+   await say('tsuya','速いけれど、伝えられる量は少ない。ここが、のろしの弱点ですわ。\nでは、ふりかえりのクイズを。');
+   await quizRun([
+    {q:'のろし台を2つ使うと、何通りの合図を区別できる？',a:['2通り','3通り','4通り'],c:2,e:'1つで2通り（1ビット）。2つなら2×2＝4通り（2ビット）。'},
+    {q:'煙が見えるのは15kmまで。50km先まで合図を送るには？',a:['もっと大きな火をたく','とちゅうに、のろし台を置いて中継する','あきらめて走る'],c:1,e:'届く範囲ごとに中継すれば、どこまでもつなげられる。'},
+    {q:'50km先へ、光（煙が見える）と音（太鼓）では？',a:['光は一瞬、音は2分以上','どちらも2分くらい','音のほうが速い'],c:0,e:'光は1秒に約30万km。音は1秒に約340m。'}]);
+   await srcPanel([['のろし（烽）を置いた記録','奈良文化財研究所 全国遺跡報告総覧（『日本書紀』天智3年＝664年の記事の引用）','https://sitereports.nabunken.go.jp/en/article/63908/pdf_page','sitereports.nabunken.go.jp/…/63908'],['光の速さ（秒速299,792,458m・定義値）','NIST（アメリカ国立標準技術研究所）','https://physics.nist.gov/cgi-bin/cuu/Value?c','physics.nist.gov/…/Value?c'],['ビット（2択＝1ビット）','C. E. Shannon 1948（再録PDF）','https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf','people.math.harvard.edu/…/entropy.pdf']],'※山・人物・合図の決まり・距離（15km、50km）はゲームのための創作です。<br>※時間は「光30万km/秒・音340m/秒」で計算した目安です。<br>※「煙の数で敵の数を伝えた」などの具体的な決まりは史料で確認できていません（ゲームの約束です）。');
+   setSt('done');await offerNext('juku','飛脚の宿場町')}
+  else await say('cap',s==='done'?'都も無事だ。礼を言う。':'たのんだぞ。');}
+ else if(n.id==='wood'){
+  if(s==='needWood'){await say('wood','おう！　薪かい？　ちょうど運ぶところだ、手伝ってくれ！\n……よいしょっと。これで、いちばん手前ののろし台はばっちりだ！');SND.jingle(true);toast('薪をのろし台へ運んだ！');
+   await say('wood','でもよ、煙ってのは「上がってる」か「上がってない」かだけだろ？\nそれで、どうやっていろんなことを伝えるんだろうなあ。');setSt('bits')}
+  else await say('wood','薪割りは体にいいぞ！　がっはっは！');}
+ else if(n.id==='tower'){
+  if(s==='bits'){
+   await say('tsuya','煙は「ある・ない」の2通りだけ。\nでも、伝えたいことは4つある。さあ、どうする？');
+   await bitGame();gain('bit');await sleep(500);
+   await say('tsuya','「ある・ない」の2択1つ分を、1ビットと呼ぶの。\n2つなら4通り、3つなら8通り。スマホの中の情報も、ぜんぶこの0と1でできていますわ。');
+   await say('me','だから「デジタル」って、0と1なんだ……！');
+   await say('tsuya','つぎは、この合図を都までつなぐ番。若い見張り番が困っているみたい。');setSt('relay')}
+  else await say('tsuya',s==='done'?'りっぱなのろし台ですわ。':'大きなのろし台ですわね。');}
+ else if(n.id==='boy'){
+  if(s==='relay'){
+   await say('boy','あ、あの……都の方角に合図を送りたいんですけど……\n煙が見えるのは15kmくらいまでで……都は50kmも先で……');
+   await say('me','じゃあ、とちゅうに、のろし台を置いていけばいいんじゃない？');
+   await relayGame();gain('relay');await sleep(500);
+   await say('boy','つ、つながった……！　台から台へ、リレーすればいいんですね！');
+   await say('tsuya','届く範囲ごとに「中継」する。いまの電波の基地局も、同じ考え方ですわ。\nそういえば、物知りのおじいさんが何か言いたそうよ。');setSt('science')}
+  else await say('boy',s==='done'?'ぼ、ぼくも、もっと遠くまで見えるようになりたいです……':'み、見張りって、こわいです……');}
+ else if(n.id==='old'){
+  if(s==='science'){
+   await say('old','ほっほ。昔の書物『日本書紀』には、664年に、島々と九州の北に、防人（さきもり）と、のろしを置いたと書かれておるそうじゃ。');
+   await say('old','さて、のろしの合図は、なぜこんなに速く届くと思うかね？');
+   $('#dim').classList.add('on');await say('sci','（光と音の速さを、くらべてみよう）');
+   await lightScene();$('#dim').classList.remove('on');gain('light');await sleep(500);
+   await say('old','光は、1秒に地球を7まわり半するほど速い。煙が「見える」のは、光が目に届くからじゃ。\nもっとも、実際は火をつける人の支度に時間がかかるがの。');
+   await say('tsuya','隊長に報告しましょう。');setSt('report')}
+  else await say('old','ほっほ。山の空気はうまいのう。');}
+ else if(n.id==='girl2'){await say('girl2',s==='done'?'ねえ、のろしで「おやつの時間」も送れる？　へへっ。':'この石、川でひろったの。投げたらどこまで届くかな？\n……遠くの人に何か伝えるのって、むずかしいよね。');}
+};
+
+/* ===== 第3章：飛脚の宿場町 ===== */
+H.juku=async(n,s)=>{
+ if(n.id==='hana'){
+  if(s==='talkHana'){
+   await say('hana','京にいる兄さまに、手紙を出したいの。\n旅のこと、家族のこと、いっぱい書いたの。でも、どうやって届ければいいのかな……');
+   await say('me','のろしなら一瞬だよ！……あ、でも、数通りしか送れないんだった。');
+   await say('tsuya','そう。伝えたいことによって、ふさわしい方法はちがうの。たしかめてみましょう。');
+   await methodGame();gain('trade');await sleep(500);
+   await say('tsuya','速いけれど少しだけ。遅いけれどたくさん。\n「速さ」と「量」は、とりあう関係ですわ。');
+   await say('hana','やっぱり手紙だね！　問屋場のお役人さんに聞いてみる？');setSt('envelope')}
+  else if(s==='report'){
+   await say('hana','兄さまから、返事が来るかなあ。ありがとう！');
+   await say('tsuya','声・太鼓、のろし、そして手紙。3つの時代を、ならべて見てみましょう。');
+   await worldMap('compare');
+   await say('tsuya','では、ふりかえりのクイズですわ。');
+   await quizRun([
+    {q:'長い話を、遠くの人に、そのまま届けたい。いちばん合うのは？',a:['のろし','手紙','太鼓'],c:1,e:'手紙は時間がかかるけれど、たくさんの内容をそのまま運べる。'},
+    {q:'手紙のおもて（外側）に書くのは？',a:['中身のあらすじ','宛先（どこへ・だれへ）','書いた日の天気'],c:1,e:'運ぶ人は外側の宛先だけ見て届ける。インターネットの「ヘッダー」と同じ考え方。'},
+    {q:'江戸から京都まで、歩くと2週間ほど。飛脚は3〜4日。なぜ？',a:['宿場ごとに人を替えてリレーしたから','馬車が走っていたから','近道のトンネルがあったから'],c:0,e:'区間ごとにつないで運ぶ。データを中継して運ぶインターネットと同じ型。'}]);
+   await srcPanel([['飛脚のリレー・江戸〜京都 約492km・2週間と3〜4日','国土交通省 関東地方整備局 横浜国道事務所「東海道Q&A Q7」','https://www.ktr.mlit.go.jp/yokohama/tokaido/02_tokaido/04_qa/index4/answer7.htm','ktr.mlit.go.jp/…/answer7.htm'],['町飛脚・飛脚問屋','郵政博物館 研究紀要','https://www.postalmuseum.jp/publication/research/docs/research_02_09.pdf','postalmuseum.jp/…/research_02_09.pdf']],'※宿場町・人物・宛先・道の分かれ方はゲームのための創作です。<br>※のろしの「ほぼ一瞬」は光の速さからの計算です（火をつける準備の時間は入っていません）。');
+   setSt('done');
+   await say('tsuya','第3章クリアですわ！　この先は「電信の駅」――電気で文字を送る時代。\n（第4章は準備中。それまで、宿場町や前の時代を自由に歩いてね）');
+   SND.stopAll();state.bgm=false}
+  else await say('hana',s==='done'?'兄さまの返事、楽しみ！':'問屋場は、大きな屋根の建物だよ。');}
+ else if(n.id==='ton'){
+  if(s==='envelope'){
+   await say('ton','手紙を出すのかね。では、つつみの書き方から。\n飛脚は中身を読まん。外側だけ見て運ぶのだ。');
+   await envelopeGame();gain('header');await sleep(500);
+   await say('ton','よろしい。宛先がはっきりしておれば、どの飛脚でも正しく運べる。\nあとは、そこの飛脚にあずけなさい。');
+   await say('tsuya','外側に「どこへ・だれから」。インターネットのデータにも、同じ「ヘッダー」がついていますわ。');setSt('route')}
+  else await say('ton',s==='done'?'帳面に記しておいた。たしかに京へ送られたぞ。':'問屋場では、人と馬を次の宿場へ継いでおる。');}
+ else if(n.id==='hik'){
+  if(s==='route'){
+   await say('hik','おう、京まで？　まかせとけ！\nといっても、おれが走るのは次の宿場まで。そこで次のやつにバトンタッチだ！');
+   await routeGame();gain('store');await sleep(500);
+   await say('tsuya','あずけて、つないで、運ぶ。ひとりで全部走らなくても、区間ごとにつなげば届く。\nインターネットも、データを小さな包みにして、中継装置から中継装置へ運んでいるの。');
+   await say('hik','ところで、旅の商人が、速さの話をしたがってたぜ。');setSt('science')}
+  else await say('hik',s==='done'?'今日も走るぜ！':'足には自信があるんだ！');}
+ else if(n.id==='tabi'){
+  if(s==='science'){
+   await say('tabi','やあやあ、聞いておくれ！　江戸から京都まで、わしの足だと2週間ほど。\nところが飛脚は、たった3〜4日で届けちまうんだ！');
+   await speedScene();await sleep(300);
+   await say('tsuya','人を替えてつなぐから、昼も夜も止まらずに進める。\nさあ、女の子に、手紙が届いたことを知らせましょう。');setSt('report')}
+  else await say('tabi','この荷物？　全国の名物さ。話せば長いよ！');}
+ else if(n.id==='oka'){await say('oka',s==='done'?'飛脚さんたち、今日も休まずよく走るねえ！':'うちの旅籠に泊まっていくかい？\n飛脚さんは泊まらずに、次の宿場へ走っていっちまうけどね！');}
+ else if(n.id==='sign'){await say('me','文字のない道しるべ……右下へ行くと、ちがう町に行くみたい。\n手紙は、宛先を見て、正しい道をえらばないとね。');}
+};
+
+/* ===== 第1章：声と太鼓の村 ===== */
+H.village=async(n,st)=>{
+ if(n.id==='elder'){
+  if(st==='talkElder'){
+   await say('son','おお、旅の人！　たのむ、手をかしてくれ。\n仲間が、遠くの山のふもとで狩りをしておる。もうすぐ嵐が来るのに、知らせる方法がない！');
+   await say('tsuya','さて問題ですわ。「遠くの人に、いますぐ伝える」には？\nまずは、いちばん古い道具をためしてごらんなさい。');
+   await say('me','いちばん古い道具……声だ！　高いところから、さけんでみる！');
+   await say('son','それなら、川をわたった先の見晴らし台がいい。');
+   setSt('goLookout')}
+  else if(st==='report'){
+   await say('son','おお、仲間が手をふっておる！　みんな、もどってくるぞ！\n旅の人、ありがとう。');
+   await say('me','よかった……！　でも、たたいてから仲間が手をふるまで、ちょっと間があったよね？');
+   await say('tsuya','いい気づきですわ。では「科学者のめ」で、音の正体をのぞいてみましょう。');
+   $('#dim').classList.add('on');await say('sci','（ここからは、ものすごく小さな世界を見る目になる）');
+   await sciScene();$('#dim').classList.remove('on');gain('wave');await sleep(500);
+   await say('sci','音とは、空気のつぶの「ゆれ」が、となりへとなりへと伝わる波。\nその速さは、1秒におよそ340m。');
+   await say('me','じゃあ仲間まで680mなら……2秒おくれて届くんだ！');
+   await say('tsuya','そういうこと。雷が光ってから音がおくれて聞こえるのも、同じ理由ですわ。\nでは、ぐーっと引いて、この旅の全体を見てみましょう。');
+   await worldMap('learn');
+   await modelScene();gain('model');await sleep(500);
+   await say('tsuya','声でも、太鼓でも、スマホでも。\n「送り手・道具・通り道・じゃま・受け手」――形はずっと同じ。\nこれが、この旅でいちばん覚えてほしいことですわ。');
+   await say('me','時代がちがっても、同じ形なんだ……！');
+   await say('tsuya','では、ふりかえりのクイズですわ。');
+   const[s,q]=await quiz();
+   await say('tsuya',`${q}もん中 ${s}もん正解。${s==q?'かんぺきですわ！':s>=q-1?'なかなかやるわね。':'図鑑を見なおしてごらんなさい。'}`);
+   await say('son','……ところで、夜は太鼓の音も眠りのじゃまになる。\n遠くの村に、音を出さずに知らせる方法はないものか……');
+   await say('tsuya','音のかわりに「見えるもの」で伝える――次は北の「のろしの山」ですわ。');
+   await sources();setSt('done');await offerNext('mountain','のろしの山')}
+  else if(st==='done')await say('son','旅の人のおかげで、村は無事じゃ。いつでも遊びに来ておくれ。');
+  else await say('son',st==='goLookout'?'見晴らし台は、川をわたった先の岩の上じゃ。':'太鼓は広場の左のほうじゃよ。');
+ }
+ else if(n.id==='kid'){
+  if(st==='goDrum'&&!state.bachi){await say('kid','太鼓をたたくの？　じゃあ、これ使って！\nぼくのたからものの、ばちだよ！');state.bachi=true;SND.jingle(true);toast('太鼓のばちを手に入れた！');}
+  else if(st==='done')await say('kid','ドンドン＝もどれ、だよね！　ぼくも覚えたよ！');
+  else await say('kid','ぼく、太鼓がだいすき！　いつかみんなに合図を送ってみたいんだ。');
+ }
+ else if(n.id==='woman'){
+  if(st==='talkElder'||st==='goLookout')await say('wo','今日は風が強いねえ。\nこういう日は、遠くの人に声をかけても、すぐに風の音に消されちゃうのよ。');
+  else await say('wo','畑の野菜も、嵐の前にとり入れておかなくちゃね。');
+ }
+ else if(n.id==='archer'){
+  await say('ar','わたしは見張り役。仲間は、ずっと向こうの山のふもとで狩りをしているよ。\nここから走っても、とても間に合わない距離さ。');
+  if(st!=='done')await say('tsuya','走って伝えるのはむり……ということは、「遠くまで届くもの」が必要ですわね。');
+ }
+ else if(n.id==='lookout'){
+  if(st==='goLookout'){
+   await say('me','わあ、遠くまで見える！　あっちの山のふもとに、仲間がいるはず。');
+   await say('tsuya','では、さけんでごらんなさい。');
+   await shoutGame();
+   await say('me','近くなら届くのに、遠くなると風の音に負けちゃった……');
+   await say('tsuya','声は四方八方に広がりながら進むの。遠くなるほど、うすまっていく。\nこれは人間が決めたことではない「自然のきまり」ですわ。');
+   gain('decay');await sleep(500);
+   await say('tsuya','スマホのWi-Fiがルーターから離れると弱くなるのも、同じきまり。\n音でも電波でも、ね。');
+   await say('me','声がだめなら……広場にあった大きな太鼓！　あれなら声より大きな音が出る！');
+   setSt('goDrum')}
+  else await say('tsuya','いい眺めですわね。遠くの山まで、ずいぶん距離がありますわ。');
+ }
+ else if(n.id==='drum'){
+  if(st==='goDrum'){
+   if(!state.bachi){await say('tsuya','あら、ばちがないわ。誰か持っていないかしら？\n太鼓が好きそうな子がいた気がするけれど。');}
+   else{
+    SND.drum(1);flash();await sleep(300);
+    await say('me','でも太鼓って「ドン」しか言えないよ？\n「嵐が来るからもどれ」なんて、どうやって伝えるの？');
+    const c=await choose([{t:'たたき方で、意味を決めておく'},{t:'すごく強くたたけばわかる'}]);
+    if(c===1)await say('tsuya','強くたたいても「ドン」は「ドン」。届くのは音だけで、意味は届かないわ。');
+    await say('tsuya','たたき方と意味の対応を、先に決めておくのよ。\n送る人と、受ける人が、同じ表を持つこと。');
+    await codeGame();
+    await say('kid','その約束、狩りに出る前にみんなで決めてたのと同じだ！　きっと伝わるよ！');
+    gain('code');await sleep(500);
+    await say('tsuya','この「約束の表」は、スマホの文字にもある考え方。\n「あ」という字も、決まった0と1の並びに置きかえて送っているの。');
+    const m=await sendGame(1);
+    await say('me',`うそ、ちゃんと打ったのに！　「${m||'わからない合図'}」って伝わっちゃった……`);
+    await say('tsuya','通り道には、かならず「じゃま」が入る。今日は風の音ね。\nじゃまをゼロにはできない。では、どうする？');
+    const c2=await choose([{t:'同じ合図を、何回かくり返す'},{t:'もっと速くたたく'}]);
+    if(c2===1)await say('tsuya','速くしても、風は待ってくれませんわ。');
+    await say('tsuya','そう、くり返すの。どれかが欠けても、多い方を信じればいい。');
+    await sendGame(2);gain('redund');await sleep(400);
+    NPC.far.el.style.display='block';SND.jingle(true);toast('遠くの山で、仲間が手をふっている！',2200);
+    await say('me','見て、遠くの山の上！　仲間が手をふってる！\nおさに知らせなきゃ！');
+    setSt('report')}
+  }else await say('tsuya',st==='done'?'ドンドン。もう合図はばっちりですわ。':'大きな太鼓ですわね。いまは、まだたたかなくてよさそう。');
+ }
+ };
+
+/* ===== はじまり ===== */
+async function intro(){await ev(async()=>{
+ await say('sys','ポストに手紙を入れたしゅんかん、まぶしい光――。\n気がつくと、見たことのない村にいた。');
+ await say('me','……ここ、どこ？　スマホ、圏外だ。');
+ await say('tsuya','ふん。圏外どころか、電気もまだない時代ですわ。');
+ await say('me','カラスがしゃべった！？');
+ await say('tsuya','ツヤ姫とお呼びなさい。この羽のツヤ、見ればわかるでしょう？\nあなたの「つたえる旅」の案内役ですわ。');
+ await say('tsuya','村の人が、なにか困っているみたい。行きたい場所をタップすると歩けますわ。\nまずは「！」のついた、村のおさに話しかけてごらんなさい。');
+ setSt('talkElder')});marks()}
+
+$('#startBtn').onclick=()=>{try{SND.init();SND.ctx.resume()}catch(e){}SND.blip(880,.08,.08,'triangle');$('#title').remove();resize();loadArea('village');if(state.bgm)SND.bgmStart();intro()};
+window.__tsutae={SND,state,P,get NPC(){return NPC},interact,walkTo,openZukan,worldMap,loadArea,goArea,get waitTap(){return waitTap}};
+}
+</script>
+</body>
+</html>
