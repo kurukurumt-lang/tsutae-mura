@@ -45,7 +45,7 @@ html,body{margin:0;height:100%;background:#1f3a26;overflow:hidden;font-family:"N
 #hud{position:absolute;top:calc(.6em + env(safe-area-inset-top));left:calc(.6em + env(safe-area-inset-left));right:calc(.6em + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:.4em;z-index:5;pointer-events:none}
 #hud>*{pointer-events:auto}
 .pill{background:rgba(255,248,231,.95);border:.15em solid var(--line);border-radius:999px;padding:.35em .9em;font:700 .85em "Noto Sans JP",sans-serif;color:var(--ink);box-shadow:0 .15em 0 rgba(0,0,0,.12)}
-button.pill{cursor:pointer;min-height:2.3em}
+button.pill{cursor:pointer;min-height:max(2.3em,40px);min-width:44px}
 #obj{display:flex;align-items:center;gap:.5em}
 .pill.on{background:var(--orange);color:#fff;border-color:var(--orange)}
 .pin.go{cursor:pointer;border-color:var(--leaf);color:var(--leaf)}
@@ -149,6 +149,18 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
 #opskip{position:absolute;right:calc(2% + env(safe-area-inset-right));top:calc(3% + env(safe-area-inset-top));background:rgba(0,0,0,.45);color:#fff;border:.12em solid rgba(255,255,255,.5);border-radius:999px;padding:.35em .9em;font:700 .8em "Noto Sans JP",sans-serif;cursor:pointer;min-height:2.2em}
 .app-op #hud,.app-op #hint,.app-op #actbtn{display:none!important}
 .app-op .bust{display:none!important}
+#chap{position:absolute;inset:0;z-index:13;background:#14110f;display:none;flex-direction:column;align-items:center;justify-content:center;color:#f6efe0;text-align:center;cursor:pointer}
+#chap.show{display:flex;animation:chapin .5s ease}#chap.out{animation:chapout .5s forwards}
+@keyframes chapin{from{opacity:0}}@keyframes chapout{to{opacity:0}}
+#chap .no{font-size:.95em;letter-spacing:.4em;color:#ffe45c;font-weight:700}
+#chap .nm{font-size:2.6em;font-weight:900;letter-spacing:.12em;margin:.15em 0 .3em}
+#chap .sb{font-size:.95em;opacity:.85;line-height:1.7}
+#chap .ln{width:0;height:2px;background:#ffe45c;margin:.6em auto;animation:ln 1.2s .2s forwards}@keyframes ln{to{width:12em}}
+#arrow{position:absolute;z-index:5;width:2.6em;height:2.6em;margin:-1.3em 0 0 -1.3em;border-radius:50%;background:var(--orange);color:#fff;display:none;align-items:center;justify-content:center;font-weight:900;box-shadow:0 .2em .6em rgba(0,0,0,.35);pointer-events:none}
+#arrow.show{display:flex}#arrow i{font-style:normal;display:block;font-size:1.2em;line-height:1}
+.app-panel #arrow,.app-op #arrow{display:none!important}
+.stars{font-size:1.6em;letter-spacing:.15em;color:#e8a93b}
+#title .acts .btn.sub2{background:rgba(255,255,255,.9);color:var(--ink);border-color:var(--line)}
 #dim{position:absolute;inset:0;background:rgba(30,20,60,.45);opacity:0;transition:opacity .6s;pointer-events:none;z-index:4}
 #dim.on{opacity:1}
 #title{position:absolute;inset:0;z-index:20;background:#1d1a17;overflow:hidden}
@@ -172,6 +184,8 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
 <div id="app">
   <div id="view"><div id="world"><img id="mapimg" src="img/map1.jpg" alt="声と太鼓の村のマップ"><div id="ents"></div></div></div>
   <div id="dim"></div>
+  <div id="arrow"><i>➜</i></div>
+  <div id="chap"><div class="no"></div><div class="nm"></div><div class="ln"></div><div class="sb"></div></div>
   <div id="opening"><img id="opimg" alt=""><div id="opnotif"></div><button id="opskip">スキップ ▶▶</button></div>
   <div id="hud">
     <span style="display:flex;gap:.4em;align-items:flex-start;max-width:66%"><span class="pill" id="chapPill" style="flex:none">第1章</span><span class="pill" id="obj"><b>目的</b><span id="objt">―</span></span></span>
@@ -189,7 +203,7 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
   <div id="curtain"></div>
   <div id="title">
     <img class="kv" src="img/title.jpg" alt="つたえ村">
-    <div class="acts"><button class="btn main" id="startBtn">タップしてはじめる</button><p>第1章〜第3章<br>音が出ます（右上でオフにできます）</p></div>
+    <div class="acts"><button class="btn main" id="contBtn" style="display:none">つづきから</button><button class="btn main" id="startBtn">タップしてはじめる</button><p>第1章〜第3章<br>音が出ます（右上でオフにできます）</p></div>
   </div>
 </div>
 <div id="rotate"><div class="ph1"></div><div>スマホを横にしてね</div><div style="font-size:14px;font-weight:400;opacity:.8">このゲームは横向きで遊びます</div></div>
@@ -302,6 +316,7 @@ let NPC={};
 function loadArea(id,pos){const A=AREAS[id];state.area=id;$('#mapimg').src=A.map;$('#mapimg').alt=A.name+'のマップ';setWalk(A.data());
  Object.values(NPC).forEach(n=>n.el.remove());NPC={};
  A.npcs.forEach(([nid,img,x,y,h,talk,label,deco])=>{const n=makeEnt(nid,img,x,y,h,{talk,label,spot:!img});if(deco){n.el.style.display='none';n.el.style.pointerEvents='none';n.deco=true}NPC[nid]=n});
+ if(id==='village'&&NPC.far&&['report','done'].includes(state.prog.village))NPC.far.el.style.display='block';
  const[sx,sy]=pos||A.start;P.x=sx;P.y=sy;P.path=[];P.trail=[];T.x=sx-50;T.y=sy+8;P.place();T.place();$('#chapPill').textContent=A.chap;cam=camTarget();applyCam();marks()}
 
 /* ===== カメラ・入力・ループ ===== */
@@ -333,9 +348,14 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  T.place();
  const ct=camTarget();cam.x+=(ct.x-cam.x)*Math.min(1,dt*6);cam.y+=(ct.y-cam.y)*Math.min(1,dt*6);applyCam();
  const n=state.lock?null:nearestAct();const ab=$('#actbtn');if(n){ab.textContent=n.label;ab.classList.add('show')}else ab.classList.remove('show');
+ arrowTick();
  if(!state.lock&&state.area==='village'&&st()==='goLookout'&&NPC.lookout&&Math.hypot(P.x-NPC.lookout.x,P.y-NPC.lookout.y)<62){P.path=[];interact(NPC.lookout)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(t=>{last=t;loop(t)});
+function arrowTick(){const a=$('#arrow');const tg=Object.values(NPC).find(n=>n.mark&&!n.deco);if(!tg||state.lock){a.classList.remove('show');return}
+ const v=$('#view'),W=v.clientWidth,Hh=v.clientHeight;const sx=(tg.x-cam.x)*S,sy=(tg.y-tg.h*.5-cam.y)*S;const m=34;
+ if(sx>m&&sx<W-m&&sy>m+30&&sy<Hh-m){a.classList.remove('show');return}
+ const cx=W/2,cy=Hh/2,dx=sx-cx,dy=sy-cy;const k=Math.min((W/2-m)/Math.abs(dx||1e-6),(Hh/2-m)/Math.abs(dy||1e-6));a.style.left=(cx+dx*k)+'px';a.style.top=Math.max(m+40,cy+dy*k)+'px';a.firstChild.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;a.classList.add('show')}
 const ev=async fn=>{state.lock=true;P.path=[];pending=null;try{await fn()}finally{$('#talk').style.display='none';$('#choices').innerHTML='';busts(null);$('#bustR').dataset.s='';state.lock=false}};
 
 /* ===== 法則図鑑 ===== */
@@ -596,11 +616,11 @@ const MARK={village:{talkElder:{elder:'！'},goLookout:{lookout:'▼'},goDrum:()
  mountain:{talkCap:{cap:'！'},needWood:{wood:'！'},bits:{tower:'▼'},relay:{boy:'！'},science:{old:'！'},report:{cap:'！'}},
  juku:{talkHana:{hana:'！'},envelope:{ton:'！'},route:{hik:'！'},science:{tabi:'！'},report:{hana:'！'}}};
 function marks(){Object.values(NPC).forEach(n=>n.setMark(null));let m=(MARK[state.area]||{})[st()];if(typeof m==='function')m=m();Object.entries(m||{}).forEach(([k,v])=>NPC[k]&&NPC[k].setMark(v));
- let o=(OBJ[state.area]||{})[st()];if(typeof o==='function')o=o();setObj(o||'―')}
+ let o=(OBJ[state.area]||{})[st()];if(typeof o==='function')o=o();setObj(o||'―');if(state.prog.village!=='intro')saveGame()}
 function interact(n){if(state.lock)return;P.face=n.x<P.x?'l':'r';ev(async()=>{await H[state.area](n,st());marks()})}
 
 /* ===== 移動（世界地図から） ===== */
-async function goArea(id){if(!id||id===state.area){return}flash();SND.blip(500,.3,.06,'sine');await sleep(300);loadArea(id);await sleep(400);if(st()==='arrive')await ARRIVE[id]()}
+async function goArea(id){if(!id||id===state.area){return}const c=$('#curtain');c.classList.remove('go');void c.offsetWidth;c.classList.add('go');SND.blip(500,.3,.06,'sine');await sleep(260);loadArea(id);await sleep(400);if(st()==='arrive'){await chapterCard(id);await ARRIVE[id]()}}
 $('#mapBtn').onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);if(state.lock||$('#panel').classList.contains('show')){toast('会話が終わったら見てね');return}ev(async()=>{const a=await worldMap('travel');await goArea(a)}).then(marks)};
 async function offerNext(next,label){state.unlocked.includes(next)||state.unlocked.push(next);
  await say('tsuya',`「${label}」へ行けるようになったよ！\nすぐ行く？　右上の「地図」からでも行けるからね。`);
@@ -629,12 +649,12 @@ H.mountain=async(n,s)=>{
    await say('cap','見事だ。都までの合図、たしかにつながった。');
    await say('cap','だが……のろしで伝えられるのは、決めておいた数通りだけ。\n「船は何そうで、どこから来て、何をしている」――そんな話までは送れぬ。');
    await say('tsuya','速いけど、伝えられる量は少ない。それがのろしの弱点なんだ。\nじゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
-   await quizRun([
+   state.sc=await quizRun([
     {q:'のろし台を2つ使うと、何通りの合図を区別できる？',a:['2通り','3通り','4通り'],c:2,e:'1つで2通り（1ビット）。2つなら2×2＝4通り（2ビット）。'},
     {q:'煙が見えるのは15kmまで。50km先まで合図を送るには？',a:['もっと大きな火をたく','とちゅうに、のろし台を置いて中継する','あきらめて走る'],c:1,e:'届く範囲ごとに中継すれば、どこまでもつなげられる。'},
     {q:'50km先へ、光（煙が見える）と音（太鼓）では？',a:['光は一瞬、音は2分以上','どちらも2分くらい','音のほうが速い'],c:0,e:'光は1秒に約30万km。音は1秒に約340m。'}]);
    await srcPanel([['のろし（烽）を置いた記録','奈良文化財研究所 全国遺跡報告総覧（『日本書紀』天智3年＝664年の記事の引用）','https://sitereports.nabunken.go.jp/en/article/63908/pdf_page','sitereports.nabunken.go.jp/…/63908'],['光の速さ（秒速299,792,458m・定義値）','NIST（アメリカ国立標準技術研究所）','https://physics.nist.gov/cgi-bin/cuu/Value?c','physics.nist.gov/…/Value?c'],['ビット（2択＝1ビット）','C. E. Shannon 1948（再録PDF）','https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf','people.math.harvard.edu/…/entropy.pdf']],'※山・人物・合図の決まり・距離（15km、50km）はゲームのための創作です。<br>※時間は「光30万km/秒・音340m/秒」で計算した目安です。<br>※「煙の数で敵の数を伝えた」などの具体的な決まりは史料で確認できていません（ゲームの約束です）。');
-   setSt('done');await offerNext('juku','飛脚の宿場町')}
+   setSt('done');saveGame();await clearCard('mountain',state.sc,3);await offerNext('juku','飛脚の宿場町')}
   else await say('cap',s==='done'?'都も無事だ。礼を言う。':'たのんだぞ。');}
  else if(n.id==='wood'){
   if(s==='needWood'){await say('wood','おう！　薪かい？　ちょうど運ぶところだ、手伝ってくれ！\n……よいしょっと。これで、いちばん手前ののろし台はばっちりだ！');SND.jingle(true);toast('薪をのろし台へ運んだ！');
@@ -688,12 +708,12 @@ H.juku=async(n,s)=>{
    await say('tsuya','声・太鼓、のろし、そして手紙。3つの時代を、ならべてみよう。');
    await worldMap('compare');
    await say('tsuya','じゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
-   await quizRun([
+   state.sc=await quizRun([
     {q:'長い話を、遠くの人に、そのまま届けたい。いちばん合うのは？',a:['のろし','手紙','太鼓'],c:1,e:'手紙は時間がかかるけれど、たくさんの内容をそのまま運べる。'},
     {q:'手紙のおもて（外側）に書くのは？',a:['中身のあらすじ','宛先（どこへ・だれへ）','書いた日の天気'],c:1,e:'運ぶ人は外側の宛先だけ見て届ける。インターネットの「ヘッダー」と同じ考え方。'},
     {q:'江戸から京都まで、歩くと2週間ほど。飛脚は3〜4日。なぜ？',a:['宿場ごとに人を替えてリレーしたから','馬車が走っていたから','近道のトンネルがあったから'],c:0,e:'区間ごとにつないで運ぶ。データを中継して運ぶインターネットと同じ型。'}]);
    await srcPanel([['飛脚のリレー・江戸〜京都 約492km・2週間と3〜4日','国土交通省 関東地方整備局 横浜国道事務所「東海道Q&A Q7」','https://www.ktr.mlit.go.jp/yokohama/tokaido/02_tokaido/04_qa/index4/answer7.htm','ktr.mlit.go.jp/…/answer7.htm'],['町飛脚・飛脚問屋','郵政博物館 研究紀要','https://www.postalmuseum.jp/publication/research/docs/research_02_09.pdf','postalmuseum.jp/…/research_02_09.pdf']],'※宿場町・人物・宛先・道の分かれ方はゲームのための創作です。<br>※のろしの「ほぼ一瞬」は光の速さからの計算です（火をつける準備の時間は入っていません）。');
-   setSt('done');
+   setSt('done');saveGame();await clearCard('juku',state.sc,3);
    await say('tsuya','第3章クリア！　この先は「電信の駅」――電気で文字を送る時代だよ。\n（第4章は準備中。それまで、宿場町や前の時代を自由に歩いてね）');
    SND.stopAll();state.bgm=false}
   else await say('hana',s==='done'?'兄さまの返事、楽しみ！':'問屋場は、大きな屋根の建物だよ。');}
@@ -744,11 +764,11 @@ H.village=async(n,st)=>{
    await say('tsuya','声でも、太鼓でも、スマホでも。\n「送り手・道具・通り道・じゃま・受け手」――形はずっと同じ。\nこれが、この旅でいちばん覚えておいてほしいことなんだ。……決まった。');
    await say('me','時代がちがっても、同じ形なんだ……！');
    await say('tsuya','じゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
-   const[s,q]=await quiz();
+   const[s,q]=await quiz();state.sc=[s,q];
    await say('tsuya',`${q}もん中 ${s}もん正解。${s==q?'全問正解。……ぼくの説明が、よかったんだと思う。':s>=q-1?'おしい！ でも、いい線いってるよ。':'……ぼくの説明、わかりにくかったかな。図鑑も見てみて。'}`);
    await say('son','……ところで、夜は太鼓の音も眠りのじゃまになる。\n遠くの村に、音を出さずに知らせる方法はないものか……');
    await say('tsuya','音のかわりに「見えるもの」で伝える――次は北の「のろしの山」だよ。');
-   await sources();setSt('done');await offerNext('mountain','のろしの山')}
+   await sources();setSt('done');saveGame();await clearCard('village',state.sc[0],state.sc[1]);await offerNext('mountain','のろしの山')}
   else if(st==='done')await say('son','旅の人のおかげで、村は無事じゃ。いつでも遊びに来ておくれ。');
   else await say('son',st==='goLookout'?'見晴らし台は、川をわたった先の岩の上じゃ。':'太鼓は広場の左のほうじゃよ。');
  }
@@ -839,9 +859,25 @@ async function opening(){opSkip=false;const op=$('#opening');op.classList.add('s
  opNotifHide();busts(null);$('#talk').style.display='none';
  op.classList.add('out');await sleep(700);op.classList.remove('show','out');$('#app').classList.remove('app-op');opSkip=false}
 
+
+/* ===== 章タイトル・章クリア・セーブ ===== */
+const CHAPS={village:['第1章','声と太鼓','まだ文字も電気もない、むかしむかしの村。\n声は、どこまで届くんだろう？'],mountain:['第2章','のろし','人が増え、「国」ができたころ。\n煙の合図を、山から山へ。'],juku:['第3章','手紙と飛脚','江戸時代ごろの宿場町。\n宛先をつけて、リレーで運ぶ。']};
+function chapterCard(id){return new Promise(res=>{const c=$('#chap'),[no,nm,sb]=CHAPS[id];c.querySelector('.no').textContent=no;c.querySelector('.nm').textContent=nm;c.querySelector('.sb').innerHTML=sb.replace(/\n/g,'<br>');
+ const ln=c.querySelector('.ln');ln.style.animation='none';void ln.offsetWidth;ln.style.animation='';c.classList.remove('out');c.classList.add('show');SND.blip(392,.5,.05,'triangle');setTimeout(()=>SND.blip(587,.7,.05,'triangle'),220);
+ let done=false;const end=()=>{if(done)return;done=true;c.classList.add('out');setTimeout(()=>{c.classList.remove('show','out');res()},500)};c.onclick=e=>{e.stopPropagation();end()};setTimeout(end,3000)})}
+function clearCard(id,score,total){return new Promise(res=>{const ch={village:1,mountain:2,juku:3}[id];const ids=Object.keys(CARDS).filter(k=>CARDS[k].ch===ch);
+ const st=score>=total?3:score>=total-1?2:1;
+ const p=panel(head(`${CHAPS[id][0]}「${CHAPS[id][1]}」クリア！`,'この章で見つけた法則')+`<div class="cols"><div>${ids.map(k=>`<div class="card" style="padding:.45em .7em"><span class="tag t-${CARDS[k].tag}">${CARDS[k].k}</span><b>${CARDS[k].t}</b></div>`).join('')}</div>
+ <div style="align-items:center;justify-content:center;text-align:center"><div class="small">ふりかえりクイズ</div><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><div><b>${total}もん中 ${score}もん正解</b></div><div class="small" style="margin:.4em 0">図鑑はいつでも右上から見返せます</div><button class="btn main" style="margin-top:auto">次へ</button></div></div>`);
+ SND.jingle(true);p.querySelector('.btn.main').onclick=e=>{e.stopPropagation();closePanel();res()}})}
+const SAVEKEY='tsutae_save_v1';
+function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify({prog:state.prog,unlocked:state.unlocked,area:state.area,bachi:state.bachi,code:state.code,pos:[Math.round(P.x),Math.round(P.y)]}))}catch(e){}}
+function loadSave(){try{return JSON.parse(localStorage.getItem(SAVEKEY)||'null')}catch(e){return null}}
+
 /* ===== はじまり ===== */
 async function intro(){await ev(async()=>{
  await opening();
+ await chapterCard('village');
  await say('sys','……気がつくと、見たことのない村にいた。');
  await say('me','ここ、どこ？　スマホは……圏外のまま。');
  await say('tsuya','圏外どころか、電気もまだない時代だよ。');
@@ -850,8 +886,11 @@ async function intro(){await ev(async()=>{
  await say('tsuya','村の人が、なにか困ってるみたい。行きたい場所をタップすれば歩けるよ。\nまずは「！」のついた、村のおさに話しかけてみよう。');
  setSt('talkElder')});marks()}
 
-$('#startBtn').onclick=()=>{try{SND.init();SND.ctx.resume()}catch(e){}SND.blip(880,.08,.08,'triangle');$('#title').remove();resize();loadArea('village');if(state.bgm)SND.bgmStart();intro()};
-window.__tsutae={SND,state,P,get NPC(){return NPC},interact,walkTo,openZukan,worldMap,loadArea,goArea,get waitTap(){return waitTap}};
+const SV=loadSave();if(SV&&SV.prog&&SV.prog.village!=='intro'){$('#contBtn').style.display='block';$('#startBtn').textContent='はじめから';$('#startBtn').classList.remove('main');$('#startBtn').classList.add('sub2')}
+const boot=()=>{try{SND.init();SND.ctx.resume()}catch(e){}SND.blip(880,.08,.08,'triangle');$('#title').remove();resize();if(state.bgm)SND.bgmStart()};
+$('#startBtn').onclick=()=>{try{localStorage.removeItem(SAVEKEY)}catch(e){}boot();loadArea('village');intro()};
+$('#contBtn').onclick=()=>{boot();Object.assign(state,{prog:SV.prog,unlocked:SV.unlocked||['village'],bachi:!!SV.bachi,code:SV.code||{}});state.lock=false;loadArea(SV.area||'village',SV.pos);toast('つづきから再開しました')};
+window.__tsutae={saveGame,loadSave,chapterCard,SND,state,P,get NPC(){return NPC},interact,walkTo,openZukan,worldMap,loadArea,goArea,get waitTap(){return waitTap}};
 }
 </script>
 </body>
