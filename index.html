@@ -54,9 +54,10 @@ button.pill{cursor:pointer;min-height:2.3em}
 #face{display:none!important}
 .bust{position:absolute;bottom:calc(3% + 23% + env(safe-area-inset-bottom));height:60%;width:auto;z-index:6;pointer-events:none;opacity:0;transform:translateY(6%);transition:opacity .25s,transform .25s,filter .2s;filter:drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
 .bust.show{opacity:1;transform:translateY(0)}
-.bust.dim{filter:brightness(.55) saturate(.7) drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
-.bust.show.talking{transform:translateY(-3%)}
-#bustL{left:calc(1% + env(safe-area-inset-left))}#bustR{right:calc(1% + env(safe-area-inset-right))}
+.bust.dim{filter:brightness(.5) saturate(.6) drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
+.bust.show.dim{transform:translateY(4%) scale(.92);opacity:.9}
+.bust.show.talking{transform:translateY(-3%) scale(1.04);filter:drop-shadow(0 0 .35em rgba(255,246,220,.95)) drop-shadow(0 0 .9em rgba(255,236,190,.7)) drop-shadow(0 .4em .4em rgba(0,0,0,.3))}
+#bustL{left:calc(1% + env(safe-area-inset-left));transform-origin:bottom left}#bustR{right:calc(1% + env(safe-area-inset-right));transform-origin:bottom right}
 .app-panel .bust{opacity:0!important}
 .app-panel #hud,.app-panel #hint{opacity:0;pointer-events:none}
 #hud{transition:opacity .3s}
