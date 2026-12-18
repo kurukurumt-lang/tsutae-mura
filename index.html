@@ -10,7 +10,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="つたえ村">
-<meta name="theme-color" content="#2f2a24">
+<meta name="theme-color" content="#1d1a17">
+<meta property="og:title" content="つたえ村">
+<meta property="og:description" content="スマホがつながる仕組みを、時代をめぐって体験する箱庭アドベンチャー（試作）">
+<meta property="og:image" content="https://kurukurumt-lang.github.io/tsutae-mura/img/ogp.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -130,12 +135,32 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
 #toast.show{display:block;animation:pop .3s}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:11}
 .flash.go{animation:fl .8s}@keyframes fl{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#opening{position:absolute;inset:0;z-index:5;background:#000;display:none;overflow:hidden}
+#opening.show{display:block}#opening.out{animation:opout .7s forwards}@keyframes opout{to{opacity:0}}
+#opimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+.kb1{animation:kb1 16s ease-out forwards}@keyframes kb1{from{transform:scale(1)}to{transform:scale(1.12)}}
+.kb2{animation:kb2 16s ease-out forwards}@keyframes kb2{from{transform:scale(1.14) translateX(2%)}to{transform:scale(1.04) translateX(-2%)}}
+.kb3{animation:kb3 16s ease-out forwards}@keyframes kb3{from{transform:scale(1.16) translateY(3%)}to{transform:scale(1.03)}}
+#opimg.shake{animation:shake .5s}@keyframes shake{20%{transform:translate(-8px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+#opening.glitch #opimg{filter:hue-rotate(80deg) saturate(2.2) contrast(1.5) brightness(1.2)}
+#opnotif{position:absolute;left:50%;top:4%;transform:translate(-50%,-160%);width:min(26em,80%);background:rgba(245,244,240,.94);border-radius:1.2em;padding:.6em .9em;display:flex;gap:.7em;align-items:center;box-shadow:0 .4em 1.2em rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.2,1.3,.4,1);font-size:.9em;color:#222}
+#opnotif.show{transform:translate(-50%,0)}
+#opnotif i{font-style:normal;font-size:1.5em;width:1.8em;height:1.8em;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:.5em}
+#opskip{position:absolute;right:calc(2% + env(safe-area-inset-right));top:calc(3% + env(safe-area-inset-top));background:rgba(0,0,0,.45);color:#fff;border:.12em solid rgba(255,255,255,.5);border-radius:999px;padding:.35em .9em;font:700 .8em "Noto Sans JP",sans-serif;cursor:pointer;min-height:2.2em}
+.app-op #hud,.app-op #hint,.app-op #actbtn{display:none!important}
+.app-op .bust{display:none!important}
 #dim{position:absolute;inset:0;background:rgba(30,20,60,.45);opacity:0;transition:opacity .6s;pointer-events:none;z-index:4}
 #dim.on{opacity:1}
-#title{position:absolute;inset:0;z-index:20;background:url(img/map1.jpg) center/cover;display:flex;align-items:center;justify-content:center;gap:1.5em;padding:1em}
-#title .box{background:rgba(255,248,231,.95);border:.25em solid var(--line);border-radius:1.8em;padding:1.2em 2em;text-align:center}
-#title h1{margin:0;font-size:2.6em;font-weight:900;line-height:1.05;letter-spacing:.06em}#title h2{margin:.3em 0 0;font-size:1.1em;color:var(--orange)}
-#title .acts{display:flex;flex-direction:column;gap:.6em;width:16em}
+#title{position:absolute;inset:0;z-index:20;background:#1d1a17;overflow:hidden}
+#title::before{content:'';position:absolute;inset:-5%;background:url(img/title.jpg) center/cover;filter:blur(18px) brightness(.45)}
+#title .kv{position:absolute;top:0;left:50%;height:100%;max-width:100%;object-fit:contain;transform:translateX(-50%);box-shadow:0 0 3em rgba(0,0,0,.6)}
+#title .tt{text-align:center;color:#fff;text-shadow:0 .1em .6em rgba(0,0,0,.6)}
+#title .sub{font-size:.9em;font-weight:700;letter-spacing:.3em;opacity:.9}
+#title h1{margin:.1em 0 0;font-size:3.6em;font-weight:900;line-height:1.05;letter-spacing:.12em}
+#title h2{margin:.2em 0 0;font-size:1em;font-weight:700;letter-spacing:.2em;color:#ffe45c}
+#title .acts{position:absolute;right:calc(3% + env(safe-area-inset-right));bottom:calc(5% + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:.4em}
+#title .acts .btn{width:13em;font-size:1.05em;box-shadow:0 .3em 1em rgba(0,0,0,.5)}
+#title .acts p{margin:0;text-align:right;color:#fff;font-size:.75em;line-height:1.5;text-shadow:0 .1em .4em rgba(0,0,0,.7)}
 #rotate{position:fixed;inset:0;z-index:50;background:#1f3a26;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:700 18px/1.6 "Noto Sans JP",sans-serif;padding:24px}
 #rotate .ph1{width:56px;height:96px;border:5px solid #fff;border-radius:12px;animation:rot 2s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -147,6 +172,7 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
 <div id="app">
   <div id="view"><div id="world"><img id="mapimg" src="img/map1.jpg" alt="声と太鼓の村のマップ"><div id="ents"></div></div></div>
   <div id="dim"></div>
+  <div id="opening"><img id="opimg" alt=""><div id="opnotif"></div><button id="opskip">スキップ ▶▶</button></div>
   <div id="hud">
     <span style="display:flex;gap:.4em;align-items:flex-start;max-width:66%"><span class="pill" id="chapPill" style="flex:none">第1章</span><span class="pill" id="obj"><b>目的</b><span id="objt">―</span></span></span>
     <span style="display:flex;gap:.4em"><button class="pill" id="mapBtn">地図</button><button class="pill" id="zukanBtn">図鑑</button><button class="pill" id="sndBtn">音：オン</button></span>
@@ -162,8 +188,8 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:.1e
   <div class="flash" id="flash"></div>
   <div id="curtain"></div>
   <div id="title">
-    <div class="box"><div class="small">時をかける伝令</div><h1>つたえ村</h1><h2>第1章　声と太鼓</h2><p class="small" style="margin:.8em 0 0">5〜10分／音が出ます（右上でオフにできます）</p></div>
-    <div class="acts"><button class="btn main" id="startBtn">タップしてはじめる</button></div>
+    <img class="kv" src="img/title.jpg" alt="つたえ村">
+    <div class="acts"><button class="btn main" id="startBtn">タップしてはじめる</button><p>第1章〜第3章<br>音が出ます（右上でオフにできます）</p></div>
   </div>
 </div>
 <div id="rotate"><div class="ph1"></div><div>スマホを横にしてね</div><div style="font-size:14px;font-weight:400;opacity:.8">このゲームは横向きで遊びます</div></div>
@@ -555,7 +581,7 @@ async function quizRun(Q){let score=0;
  for(let i=0;i<Q.length;i++){const q=Q[i];say('tsuya',`だい${i+1}もん（全${Q.length}もん）\n${q.q}`);await sleep(50);
   const pick=await choose(q.a.map(t=>({t})));if(typing){clearInterval(typing);typing=null}waitTap=null;const ok=pick===q.c;if(ok)score++;SND.jingle(ok);
   await say('tsuya',(ok?'せいかい！ ':`ざんねん。正解は「${q.a[q.c]}」。\n`)+q.e)}
- await say('tsuya',`${Q.length}もん中 ${score}もん正解。${score==Q.length?'かんぺきですわ！':score>=Q.length-1?'なかなかやるわね。':'図鑑を見なおしてごらんなさい。'}`);return score}
+ await say('tsuya',`${Q.length}もん中 ${score}もん正解。${score==Q.length?'全問正解。……ぼくの説明が、よかったんだと思う。':score>=Q.length-1?'おしい！ でも、いい線いってるよ。':'……ぼくの説明、わかりにくかったかな。図鑑も見てみて。'}`);return score}
 function srcPanel(items,notes){return new Promise(res=>{const p=panel(head('この章の出典')+`<div class="cols"><div style="font-size:.85em;line-height:1.55;gap:.5em">${items.map(([t,s,u,l])=>`<div><b>${t}</b><br>${s}<br><a href="${u}" target="_blank" rel="noopener">${l}</a></div>`).join('')}</div><div><div class="small">${notes}</div><button class="btn main" style="margin-top:auto">とじる</button></div></div>`);
  p.querySelector('.btn.main').onclick=e=>{e.stopPropagation();closePanel();res()}})}
 
@@ -577,19 +603,19 @@ function interact(n){if(state.lock)return;P.face=n.x<P.x?'l':'r';ev(async()=>{aw
 async function goArea(id){if(!id||id===state.area){return}flash();SND.blip(500,.3,.06,'sine');await sleep(300);loadArea(id);await sleep(400);if(st()==='arrive')await ARRIVE[id]()}
 $('#mapBtn').onclick=e=>{e.stopPropagation();SND.blip(900,.05,.05);if(state.lock||$('#panel').classList.contains('show')){toast('会話が終わったら見てね');return}ev(async()=>{const a=await worldMap('travel');await goArea(a)}).then(marks)};
 async function offerNext(next,label){state.unlocked.includes(next)||state.unlocked.push(next);
- await say('tsuya',`「${label}」へ行けるようになりましたわ。\nいますぐ行く？　右上の「地図」からも行けますわ。`);
+ await say('tsuya',`「${label}」へ行けるようになったよ！\nすぐ行く？　右上の「地図」からでも行けるからね。`);
  const c=await choose([{t:'行く！',main:true},{t:'もう少しここを歩く'}]);if(c===0){const w=await worldMap('travel');await goArea(w)}}
 
 /* ===== 第2章：のろしの山 ===== */
 const ARRIVE={
  mountain:async()=>{
   await say('sys','光をくぐると、そこは山の上。\n風が冷たく、遠くまで尾根がつらなっている。');
-  await say('tsuya','第1章の村より、少し後の時代ですわ。\n人が増えて「国」ができ、遠くの海からの攻めに、そなえるようになった時代。');
+  await say('tsuya','第1章の村より、少しあとの時代だよ。\n人が増えて「国」ができて、遠くの海からの攻めにそなえるようになったんだ。……寒い。');
   await say('me','見て、石を積んだ台がある。あれ、なに？');
-  await say('tsuya','その答えは、見張りの隊長に聞いてごらんなさい。');setSt('talkCap')},
+  await say('tsuya','見張りの隊長に聞いてみよう。……ぼく、ああいうキリッとした人、ちょっと苦手なんだけど。');setSt('talkCap')},
  juku:async()=>{
   await say('sys','光をくぐると、にぎやかな通りに出た。\n荷物をかついだ人や、旅人が行き交っている。');
-  await say('tsuya','ずっと時代が進んで、江戸時代ごろの宿場町ですわ。\n文字が広まって、手紙で長い話を届けられるようになったの。');
+  await say('tsuya','ずいぶん時代が進んだね。江戸時代ごろの宿場町だよ。\n文字が広まって、手紙で長い話を届けられるようになったんだ。');
   await say('me','あの女の子、手紙を持って困ってるみたい……');setSt('talkHana')}};
 const H={};
 H.mountain=async(n,s)=>{
@@ -602,7 +628,7 @@ H.mountain=async(n,s)=>{
   else if(s==='report'){
    await say('cap','見事だ。都までの合図、たしかにつながった。');
    await say('cap','だが……のろしで伝えられるのは、決めておいた数通りだけ。\n「船は何そうで、どこから来て、何をしている」――そんな話までは送れぬ。');
-   await say('tsuya','速いけれど、伝えられる量は少ない。ここが、のろしの弱点ですわ。\nでは、ふりかえりのクイズを。');
+   await say('tsuya','速いけど、伝えられる量は少ない。それがのろしの弱点なんだ。\nじゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
    await quizRun([
     {q:'のろし台を2つ使うと、何通りの合図を区別できる？',a:['2通り','3通り','4通り'],c:2,e:'1つで2通り（1ビット）。2つなら2×2＝4通り（2ビット）。'},
     {q:'煙が見えるのは15kmまで。50km先まで合図を送るには？',a:['もっと大きな火をたく','とちゅうに、のろし台を置いて中継する','あきらめて走る'],c:1,e:'届く範囲ごとに中継すれば、どこまでもつなげられる。'},
@@ -616,19 +642,19 @@ H.mountain=async(n,s)=>{
   else await say('wood','薪割りは体にいいぞ！　がっはっは！');}
  else if(n.id==='tower'){
   if(s==='bits'){
-   await say('tsuya','煙は「ある・ない」の2通りだけ。\nでも、伝えたいことは4つある。さあ、どうする？');
+   await say('tsuya','煙は「ある・ない」の2通りだけ。\nなのに、伝えたいことは4つ。……どうしよう？');
    await bitGame();gain('bit');await sleep(500);
-   await say('tsuya','「ある・ない」の2択1つ分を、1ビットと呼ぶの。\n2つなら4通り、3つなら8通り。スマホの中の情報も、ぜんぶこの0と1でできていますわ。');
+   await say('tsuya','「ある・ない」の2択1つ分を、1ビットっていうんだ。\n2つなら4通り、3つなら8通り。スマホの中の情報も、ぜんぶこの0と1でできてるんだよ。');
    await say('me','だから「デジタル」って、0と1なんだ……！');
-   await say('tsuya','つぎは、この合図を都までつなぐ番。若い見張り番が困っているみたい。');setSt('relay')}
-  else await say('tsuya',s==='done'?'りっぱなのろし台ですわ。':'大きなのろし台ですわね。');}
+   await say('tsuya','次は、この合図を都までつなぐ番。若い見張り番が、おろおろしてるみたい。');setSt('relay')}
+  else await say('tsuya',s==='done'?'りっぱなのろし台だね。':'大きいのろし台だねえ。');}
  else if(n.id==='boy'){
   if(s==='relay'){
    await say('boy','あ、あの……都の方角に合図を送りたいんですけど……\n煙が見えるのは15kmくらいまでで……都は50kmも先で……');
    await say('me','じゃあ、とちゅうに、のろし台を置いていけばいいんじゃない？');
    await relayGame();gain('relay');await sleep(500);
    await say('boy','つ、つながった……！　台から台へ、リレーすればいいんですね！');
-   await say('tsuya','届く範囲ごとに「中継」する。いまの電波の基地局も、同じ考え方ですわ。\nそういえば、物知りのおじいさんが何か言いたそうよ。');setSt('science')}
+   await say('tsuya','届く範囲ごとに「中継」する。いまの電波の基地局も、同じ考え方なんだ。\nあ、物知りのおじいさんが、何か言いたそうだよ。');setSt('science')}
   else await say('boy',s==='done'?'ぼ、ぼくも、もっと遠くまで見えるようになりたいです……':'み、見張りって、こわいです……');}
  else if(n.id==='old'){
   if(s==='science'){
@@ -637,7 +663,7 @@ H.mountain=async(n,s)=>{
    $('#dim').classList.add('on');await say('sci','（光と音の速さを、くらべてみよう）');
    await lightScene();$('#dim').classList.remove('on');gain('light');await sleep(500);
    await say('old','光は、1秒に地球を7まわり半するほど速い。煙が「見える」のは、光が目に届くからじゃ。\nもっとも、実際は火をつける人の支度に時間がかかるがの。');
-   await say('tsuya','隊長に報告しましょう。');setSt('report')}
+   await say('tsuya','隊長に報告しに行こう！');setSt('report')}
   else await say('old','ほっほ。山の空気はうまいのう。');}
  else if(n.id==='girl2'){await say('girl2',s==='done'?'ねえ、のろしで「おやつの時間」も送れる？　へへっ。':'この石、川でひろったの。投げたらどこまで届くかな？\n……遠くの人に何か伝えるのって、むずかしいよね。');}
 };
@@ -648,22 +674,27 @@ H.juku=async(n,s)=>{
   if(s==='talkHana'){
    await say('hana','京にいる兄さまに、手紙を出したいの。\n旅のこと、家族のこと、いっぱい書いたの。でも、どうやって届ければいいのかな……');
    await say('me','のろしなら一瞬だよ！……あ、でも、数通りしか送れないんだった。');
-   await say('tsuya','そう。伝えたいことによって、ふさわしい方法はちがうの。たしかめてみましょう。');
+   await say('tsuya','そうなんだ。伝えたい中身によって、合う方法はちがうんだよ。たしかめてみよう！');
    await methodGame();gain('trade');await sleep(500);
-   await say('tsuya','速いけれど少しだけ。遅いけれどたくさん。\n「速さ」と「量」は、とりあう関係ですわ。');
+   await say('tsuya','速いけど少しだけ。遅いけどたくさん。\n「速さ」と「量」は、とりあう関係なんだ。……今のは、けっこういい説明だったと思う。');
    await say('hana','やっぱり手紙だね！　問屋場のお役人さんに聞いてみる？');setSt('envelope')}
   else if(s==='report'){
    await say('hana','兄さまから、返事が来るかなあ。ありがとう！');
-   await say('tsuya','声・太鼓、のろし、そして手紙。3つの時代を、ならべて見てみましょう。');
+   await say('hana','カラスさんも、ありがとう！　さっき「ツヤ姫」って呼ばれてたよね。ツヤ姫ちゃん！');
+   await say('tsuya','ちゃん付けは、いらない。\n……ツヤ姫で、いいよ。');
+   await say('me','あれ、いま「悪くない」って言った？');
+   await say('tsuya','……言ってない。');
+   await say('sys','ツヤ姫の羽が、ほんの少しだけふくらんだ。');
+   await say('tsuya','声・太鼓、のろし、そして手紙。3つの時代を、ならべてみよう。');
    await worldMap('compare');
-   await say('tsuya','では、ふりかえりのクイズですわ。');
+   await say('tsuya','じゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
    await quizRun([
     {q:'長い話を、遠くの人に、そのまま届けたい。いちばん合うのは？',a:['のろし','手紙','太鼓'],c:1,e:'手紙は時間がかかるけれど、たくさんの内容をそのまま運べる。'},
     {q:'手紙のおもて（外側）に書くのは？',a:['中身のあらすじ','宛先（どこへ・だれへ）','書いた日の天気'],c:1,e:'運ぶ人は外側の宛先だけ見て届ける。インターネットの「ヘッダー」と同じ考え方。'},
     {q:'江戸から京都まで、歩くと2週間ほど。飛脚は3〜4日。なぜ？',a:['宿場ごとに人を替えてリレーしたから','馬車が走っていたから','近道のトンネルがあったから'],c:0,e:'区間ごとにつないで運ぶ。データを中継して運ぶインターネットと同じ型。'}]);
    await srcPanel([['飛脚のリレー・江戸〜京都 約492km・2週間と3〜4日','国土交通省 関東地方整備局 横浜国道事務所「東海道Q&A Q7」','https://www.ktr.mlit.go.jp/yokohama/tokaido/02_tokaido/04_qa/index4/answer7.htm','ktr.mlit.go.jp/…/answer7.htm'],['町飛脚・飛脚問屋','郵政博物館 研究紀要','https://www.postalmuseum.jp/publication/research/docs/research_02_09.pdf','postalmuseum.jp/…/research_02_09.pdf']],'※宿場町・人物・宛先・道の分かれ方はゲームのための創作です。<br>※のろしの「ほぼ一瞬」は光の速さからの計算です（火をつける準備の時間は入っていません）。');
    setSt('done');
-   await say('tsuya','第3章クリアですわ！　この先は「電信の駅」――電気で文字を送る時代。\n（第4章は準備中。それまで、宿場町や前の時代を自由に歩いてね）');
+   await say('tsuya','第3章クリア！　この先は「電信の駅」――電気で文字を送る時代だよ。\n（第4章は準備中。それまで、宿場町や前の時代を自由に歩いてね）');
    SND.stopAll();state.bgm=false}
   else await say('hana',s==='done'?'兄さまの返事、楽しみ！':'問屋場は、大きな屋根の建物だよ。');}
  else if(n.id==='ton'){
@@ -671,20 +702,20 @@ H.juku=async(n,s)=>{
    await say('ton','手紙を出すのかね。では、つつみの書き方から。\n飛脚は中身を読まん。外側だけ見て運ぶのだ。');
    await envelopeGame();gain('header');await sleep(500);
    await say('ton','よろしい。宛先がはっきりしておれば、どの飛脚でも正しく運べる。\nあとは、そこの飛脚にあずけなさい。');
-   await say('tsuya','外側に「どこへ・だれから」。インターネットのデータにも、同じ「ヘッダー」がついていますわ。');setSt('route')}
+   await say('tsuya','外側に「どこへ・だれから」。インターネットのデータにも、同じ「ヘッダー」がついてるんだよ。');setSt('route')}
   else await say('ton',s==='done'?'帳面に記しておいた。たしかに京へ送られたぞ。':'問屋場では、人と馬を次の宿場へ継いでおる。');}
  else if(n.id==='hik'){
   if(s==='route'){
    await say('hik','おう、京まで？　まかせとけ！\nといっても、おれが走るのは次の宿場まで。そこで次のやつにバトンタッチだ！');
    await routeGame();gain('store');await sleep(500);
-   await say('tsuya','あずけて、つないで、運ぶ。ひとりで全部走らなくても、区間ごとにつなげば届く。\nインターネットも、データを小さな包みにして、中継装置から中継装置へ運んでいるの。');
+   await say('tsuya','あずけて、つないで、運ぶ。ひとりで全部走らなくても、区間ごとにつなげば届く。\nインターネットも、データを小さな包みにして、中継装置から中継装置へ運んでるんだ。');
    await say('hik','ところで、旅の商人が、速さの話をしたがってたぜ。');setSt('science')}
   else await say('hik',s==='done'?'今日も走るぜ！':'足には自信があるんだ！');}
  else if(n.id==='tabi'){
   if(s==='science'){
    await say('tabi','やあやあ、聞いておくれ！　江戸から京都まで、わしの足だと2週間ほど。\nところが飛脚は、たった3〜4日で届けちまうんだ！');
    await speedScene();await sleep(300);
-   await say('tsuya','人を替えてつなぐから、昼も夜も止まらずに進める。\nさあ、女の子に、手紙が届いたことを知らせましょう。');setSt('report')}
+   await say('tsuya','人を替えてつなぐから、昼も夜も止まらずに進めるんだね。\nあの子に、手紙が届いたって知らせに行こう！');setSt('report')}
   else await say('tabi','この荷物？　全国の名物さ。話せば長いよ！');}
  else if(n.id==='oka'){await say('oka',s==='done'?'飛脚さんたち、今日も休まずよく走るねえ！':'うちの旅籠に泊まっていくかい？\n飛脚さんは泊まらずに、次の宿場へ走っていっちまうけどね！');}
  else if(n.id==='sign'){await say('me','文字のない道しるべ……右下へ行くと、ちがう町に行くみたい。\n手紙は、宛先を見て、正しい道をえらばないとね。');}
@@ -695,28 +726,28 @@ H.village=async(n,st)=>{
  if(n.id==='elder'){
   if(st==='talkElder'){
    await say('son','おお、旅の人！　たのむ、手をかしてくれ。\n仲間が、遠くの山のふもとで狩りをしておる。もうすぐ嵐が来るのに、知らせる方法がない！');
-   await say('tsuya','さて問題ですわ。「遠くの人に、いますぐ伝える」には？\nまずは、いちばん古い道具をためしてごらんなさい。');
+   await say('tsuya','じゃあ問題！　「遠くの人に、いますぐ伝える」には？\nまずは、いちばん古い道具をためしてみよう。');
    await say('me','いちばん古い道具……声だ！　高いところから、さけんでみる！');
    await say('son','それなら、川をわたった先の見晴らし台がいい。');
    setSt('goLookout')}
   else if(st==='report'){
    await say('son','おお、仲間が手をふっておる！　みんな、もどってくるぞ！\n旅の人、ありがとう。');
    await say('me','よかった……！　でも、たたいてから仲間が手をふるまで、ちょっと間があったよね？');
-   await say('tsuya','いい気づきですわ。では「科学者のめ」で、音の正体をのぞいてみましょう。');
+   await say('tsuya','いいところに気づいたね！　じゃあ「科学者のめ」で、音の正体をのぞいてみよう。');
    $('#dim').classList.add('on');await say('sci','（ここからは、ものすごく小さな世界を見る目になる）');
    await sciScene();$('#dim').classList.remove('on');gain('wave');await sleep(500);
    await say('sci','音とは、空気のつぶの「ゆれ」が、となりへとなりへと伝わる波。\nその速さは、1秒におよそ340m。');
    await say('me','じゃあ仲間まで680mなら……2秒おくれて届くんだ！');
-   await say('tsuya','そういうこと。雷が光ってから音がおくれて聞こえるのも、同じ理由ですわ。\nでは、ぐーっと引いて、この旅の全体を見てみましょう。');
+   await say('tsuya','そういうこと！　雷が光ってから音がおくれて聞こえるのも、同じ理由なんだ。\nじゃあ、ぐーっと引いて、この旅の全体を見てみよう。');
    await worldMap('learn');
    await modelScene();gain('model');await sleep(500);
-   await say('tsuya','声でも、太鼓でも、スマホでも。\n「送り手・道具・通り道・じゃま・受け手」――形はずっと同じ。\nこれが、この旅でいちばん覚えてほしいことですわ。');
+   await say('tsuya','声でも、太鼓でも、スマホでも。\n「送り手・道具・通り道・じゃま・受け手」――形はずっと同じ。\nこれが、この旅でいちばん覚えておいてほしいことなんだ。……決まった。');
    await say('me','時代がちがっても、同じ形なんだ……！');
-   await say('tsuya','では、ふりかえりのクイズですわ。');
+   await say('tsuya','じゃあ、ふりかえりのクイズ！　ぼくが出すからね。');
    const[s,q]=await quiz();
-   await say('tsuya',`${q}もん中 ${s}もん正解。${s==q?'かんぺきですわ！':s>=q-1?'なかなかやるわね。':'図鑑を見なおしてごらんなさい。'}`);
+   await say('tsuya',`${q}もん中 ${s}もん正解。${s==q?'全問正解。……ぼくの説明が、よかったんだと思う。':s>=q-1?'おしい！ でも、いい線いってるよ。':'……ぼくの説明、わかりにくかったかな。図鑑も見てみて。'}`);
    await say('son','……ところで、夜は太鼓の音も眠りのじゃまになる。\n遠くの村に、音を出さずに知らせる方法はないものか……');
-   await say('tsuya','音のかわりに「見えるもの」で伝える――次は北の「のろしの山」ですわ。');
+   await say('tsuya','音のかわりに「見えるもの」で伝える――次は北の「のろしの山」だよ。');
    await sources();setSt('done');await offerNext('mountain','のろしの山')}
   else if(st==='done')await say('son','旅の人のおかげで、村は無事じゃ。いつでも遊びに来ておくれ。');
   else await say('son',st==='goLookout'?'見晴らし台は、川をわたった先の岩の上じゃ。':'太鼓は広場の左のほうじゃよ。');
@@ -732,56 +763,91 @@ H.village=async(n,st)=>{
  }
  else if(n.id==='archer'){
   await say('ar','わたしは見張り役。仲間は、ずっと向こうの山のふもとで狩りをしているよ。\nここから走っても、とても間に合わない距離さ。');
-  if(st!=='done')await say('tsuya','走って伝えるのはむり……ということは、「遠くまで届くもの」が必要ですわね。');
+  if(st!=='done')await say('tsuya','走って伝えるのはむりかあ。……じゃあ、「遠くまで届くもの」がいるね。');
  }
  else if(n.id==='lookout'){
   if(st==='goLookout'){
    await say('me','わあ、遠くまで見える！　あっちの山のふもとに、仲間がいるはず。');
-   await say('tsuya','では、さけんでごらんなさい。');
+   await say('tsuya','さけんでみよう！　ぼくは耳をふさいでるね。');
    await shoutGame();
    await say('me','近くなら届くのに、遠くなると風の音に負けちゃった……');
-   await say('tsuya','声は四方八方に広がりながら進むの。遠くなるほど、うすまっていく。\nこれは人間が決めたことではない「自然のきまり」ですわ。');
+   await say('tsuya','声は四方八方に広がりながら進むから、遠くなるほど、うすまっていくんだ。\nこれは人間が決めたんじゃない、「自然のきまり」なんだよ。');
    gain('decay');await sleep(500);
    await say('tsuya','スマホのWi-Fiがルーターから離れると弱くなるのも、同じきまり。\n音でも電波でも、ね。');
    await say('me','声がだめなら……広場にあった大きな太鼓！　あれなら声より大きな音が出る！');
    setSt('goDrum')}
-  else await say('tsuya','いい眺めですわね。遠くの山まで、ずいぶん距離がありますわ。');
+  else await say('tsuya','いい眺めだねえ。遠くの山まで、ずいぶんあるなあ。');
  }
  else if(n.id==='drum'){
   if(st==='goDrum'){
-   if(!state.bachi){await say('tsuya','あら、ばちがないわ。誰か持っていないかしら？\n太鼓が好きそうな子がいた気がするけれど。');}
+   if(!state.bachi){await say('tsuya','あれ、ばちがないよ。誰か持ってないかな？\n太鼓が好きそうな子がいた気がするけど……');}
    else{
     SND.drum(1);flash();await sleep(300);
     await say('me','でも太鼓って「ドン」しか言えないよ？\n「嵐が来るからもどれ」なんて、どうやって伝えるの？');
     const c=await choose([{t:'たたき方で、意味を決めておく'},{t:'すごく強くたたけばわかる'}]);
-    if(c===1)await say('tsuya','強くたたいても「ドン」は「ドン」。届くのは音だけで、意味は届かないわ。');
-    await say('tsuya','たたき方と意味の対応を、先に決めておくのよ。\n送る人と、受ける人が、同じ表を持つこと。');
+    if(c===1)await say('tsuya','強くたたいても「ドン」は「ドン」だよ。届くのは音だけで、意味は届かないんだ。');
+    await say('tsuya','たたき方と意味の対応を、先に決めておくんだ。\n送る人と受ける人が、同じ表を持つこと。ここ、大事。');
     await codeGame();
     await say('kid','その約束、狩りに出る前にみんなで決めてたのと同じだ！　きっと伝わるよ！');
     gain('code');await sleep(500);
-    await say('tsuya','この「約束の表」は、スマホの文字にもある考え方。\n「あ」という字も、決まった0と1の並びに置きかえて送っているの。');
+    await say('tsuya','この「約束の表」は、スマホの文字にもある考え方。\n「あ」って字も、決まった0と1の並びに置きかえて送ってるんだよ。');
     const m=await sendGame(1);
     await say('me',`うそ、ちゃんと打ったのに！　「${m||'わからない合図'}」って伝わっちゃった……`);
-    await say('tsuya','通り道には、かならず「じゃま」が入る。今日は風の音ね。\nじゃまをゼロにはできない。では、どうする？');
+    await say('tsuya','通り道には、かならず「じゃま」が入るんだ。今日は風の音だね。\nじゃまはゼロにはできない。じゃあ、どうする？');
     const c2=await choose([{t:'同じ合図を、何回かくり返す'},{t:'もっと速くたたく'}]);
-    if(c2===1)await say('tsuya','速くしても、風は待ってくれませんわ。');
-    await say('tsuya','そう、くり返すの。どれかが欠けても、多い方を信じればいい。');
+    if(c2===1)await say('tsuya','速くしても、風は待ってくれないよ。');
+    await say('tsuya','そう、くり返すんだ！　どれかが欠けても、多いほうを信じればいいんだよ。');
     await sendGame(2);gain('redund');await sleep(400);
     NPC.far.el.style.display='block';SND.jingle(true);toast('遠くの山で、仲間が手をふっている！',2200);
     await say('me','見て、遠くの山の上！　仲間が手をふってる！\nおさに知らせなきゃ！');
     setSt('report')}
-  }else await say('tsuya',st==='done'?'ドンドン。もう合図はばっちりですわ。':'大きな太鼓ですわね。いまは、まだたたかなくてよさそう。');
+  }else await say('tsuya',st==='done'?'ドンドン。もう合図はばっちりだね！':'大きい太鼓だねえ。いまはまだ、たたかなくていいよ。');
  }
  };
 
+/* ===== オープニング（現代の部屋）：紙芝居アニメ ===== */
+let opSkip=false;
+function opScene(src,kb){const im=$('#opimg');const nx=new Image();nx.src=src;return new Promise(r=>{const go=()=>{im.classList.remove('kb1','kb2','kb3','shake');void im.offsetWidth;im.src=src;im.classList.add(kb||'kb1');r()};nx.complete?go():(nx.onload=go,nx.onerror=go)})}
+function opNotif(title,body,icon='💬'){const n=$('#opnotif');n.innerHTML=`<i>${icon}</i><div><b>${title}</b><div>${body}</div></div>`;n.classList.remove('show');void n.offsetWidth;n.classList.add('show');SND.blip(1320,.08,.06,'sine');setTimeout(()=>SND.blip(1760,.12,.05,'sine'),110)}
+function opNotifHide(){$('#opnotif').classList.remove('show')}
+const opSay=async(w,t)=>{if(!opSkip)await say(w,t)};
+async function opening(){opSkip=false;const op=$('#opening');op.classList.add('show');$('#app').classList.add('app-op');
+ const sk=$('#opskip');sk.onclick=e=>{e.stopPropagation();opSkip=true;let k=0;const f=()=>{if(!$('#opening').classList.contains('show')||$('#opening').classList.contains('out'))return;if(waitTap){waitTap();if(waitTap)waitTap()}if(++k<60)setTimeout(f,40)};f()};
+ await opScene('img/op/op1.jpg','kb1');await sleep(900);
+ await opSay('sys','夜。いつもの、自分の部屋。');
+ await opSay('me','ふあ……あと1本だけ見たら寝よ。');
+ if(!opSkip){opNotif('メッセージ','「あしたの宿題、やった？」');await sleep(500)}
+ await opSay('me','あとで返そ……。');opNotifHide();
+ if(!opSkip)await opScene('img/op/op2.jpg','kb2');
+ await opSay('me','……ねえ、ふしぎじゃない？\n地球の裏側でとった動画が、なんで一瞬で、ここに届くんだろ。');
+ if(!opSkip){$('#opimg').classList.add('shake');op.classList.add('glitch');SND.blip(90,.5,.08,'sawtooth');await sleep(700);op.classList.remove('glitch')}
+ await opSay('me','あれ？　圏外……？　さっきまで、つながってたのに。');
+ if(!opSkip){opNotif('手紙が届いています','差出人：不明　――　タップしてひらく','✉️');await sleep(600)}
+ await opSay('me','手紙……？　こんな通知、見たことない。');opNotifHide();
+ if(!opSkip){await opScene('img/op/op3.jpg','kb3');for(let i=0;i<2;i++){SND.blip(260,.05,.12,'square');await sleep(160);SND.blip(240,.05,.12,'square');await sleep(500)}}
+ await opSay('sys','コツ、コツ。窓をたたく音。');
+ await opSay('tsuya','……その答え、知りたい？');
+ await opSay('me','カ、カラスがしゃべった！？');
+ await opSay('tsuya','カラスじゃない。ぼくは、大昔から人の知らせを運んできた「伝令の鳥」。\nぼくの名前は――');
+ await opSay('me','わあ……羽がつやっつや。ねえ、ツヤ姫って呼んでいい？');
+ await opSay('tsuya','……姫。ぼく、オスなんだけど。ちゃんとした名前が――');
+ await opSay('me','よろしくね、ツヤ姫！');
+ await opSay('tsuya','……まあ、いいけど。\nとにかく。スマホがつながる仕組みには、人間が何千年もかけて積み上げた工夫が、ぜんぶつまってるんだ。');
+ await opSay('tsuya','見たいなら、その手紙をひらいてみて。……あ、ちゃんと案内するから。たぶん。');
+ if(!opSkip){await opScene('img/op/op4.jpg','kb1');SND.blip(400,1.2,.06,'sine');setTimeout(()=>SND.blip(800,1,.05,'sine'),300);flash()}
+ await opSay('sys','封筒をタップしたしゅんかん、部屋じゅうが光につつまれた――。');
+ opNotifHide();busts(null);$('#talk').style.display='none';
+ op.classList.add('out');await sleep(700);op.classList.remove('show','out');$('#app').classList.remove('app-op');opSkip=false}
+
 /* ===== はじまり ===== */
 async function intro(){await ev(async()=>{
- await say('sys','ポストに手紙を入れたしゅんかん、まぶしい光――。\n気がつくと、見たことのない村にいた。');
- await say('me','……ここ、どこ？　スマホ、圏外だ。');
- await say('tsuya','ふん。圏外どころか、電気もまだない時代ですわ。');
- await say('me','カラスがしゃべった！？');
- await say('tsuya','ツヤ姫とお呼びなさい。この羽のツヤ、見ればわかるでしょう？\nあなたの「つたえる旅」の案内役ですわ。');
- await say('tsuya','村の人が、なにか困っているみたい。行きたい場所をタップすると歩けますわ。\nまずは「！」のついた、村のおさに話しかけてごらんなさい。');
+ await opening();
+ await say('sys','……気がつくと、見たことのない村にいた。');
+ await say('me','ここ、どこ？　スマホは……圏外のまま。');
+ await say('tsuya','圏外どころか、電気もまだない時代だよ。');
+ await say('me','昔に来ちゃったってこと！？');
+ await say('tsuya','そう！　声と太鼓で知らせを伝えていた時代。\nここから、「つたえる工夫」をたどる旅のはじまりだよ。……今の、案内役っぽかった？');
+ await say('tsuya','村の人が、なにか困ってるみたい。行きたい場所をタップすれば歩けるよ。\nまずは「！」のついた、村のおさに話しかけてみよう。');
  setSt('talkElder')});marks()}
 
 $('#startBtn').onclick=()=>{try{SND.init();SND.ctx.resume()}catch(e){}SND.blip(880,.08,.08,'triangle');$('#title').remove();resize();loadArea('village');if(state.bgm)SND.bgmStart();intro()};
